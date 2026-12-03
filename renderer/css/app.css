@@ -560,3 +560,25 @@ svg g.hit:hover .hit-dot { opacity: 1; }
 .tt-chip:hover { border-color: var(--ink-3); }
 .tt-chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .tt-wrap .actions { width: 100%; }
+
+/* Habit stats sheet (js/habitstats.js, 2026-12-03) - the phone's HabitStatsActivity. */
+.habit-stats h2 { margin: 0 0 14px; font-size: 24px; }
+.habit-stats .hs-card { border: 1px solid rgba(255,255,255,.14); border-radius: 18px; padding: 16px 18px; margin-bottom: 18px; background: rgba(255,255,255,.03); }
+.habit-stats .hs-label { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; opacity: .6; margin-top: 4px; }
+.habit-stats .hs-sub { font-size: 13px; opacity: .6; margin: 4px 0 12px; }
+.habit-stats .hs-big { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.habit-stats .hs-pct { font-size: 40px; font-weight: 700; line-height: 1.1; }
+.habit-stats .hs-line { font-size: 15px; opacity: .85; margin-top: 2px; }
+.habit-stats .hs-pills { display: flex; gap: 8px; margin: 4px 0 10px; }
+.habit-stats .hs-pills .chip { flex: 1; justify-content: center; }
+.habit-stats .hs-range { margin: 0 0 14px; }
+.habit-stats .hs-grid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5px; margin-top: 12px; }
+.habit-stats .hs-grid i { aspect-ratio: 1; border-radius: 22%; background: rgba(255,255,255,.07); }
+.habit-stats .hs-grid i.c2 { background: #fff; }
+.habit-stats .hs-grid i.c1 { background: transparent; box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.4); }
+.habit-stats .hs-grid i.now:not(.c2) { box-shadow: inset 0 0 0 2px #fff; }
+.habit-stats .hs-end { margin-top: 12px; opacity: .7; }
+.habit-stats .hs-stats { display: flex; margin-top: 22px; }
+.habit-stats .hs-stats > div { flex: 1; display: flex; flex-direction: column; }
+.habit-stats .hs-stats b { font-size: 26px; }
+.habit-stats .hs-stats span { font-size: 11px; letter-spacing: .18em; opacity: .6; }

@@ -25,7 +25,9 @@ const SECTIONS = [
   ['account', 'Account & Profile', 'Not logged in, Data & Backup'],
   ['prefs', 'App Preferences', 'Theme, Accent, Silent hours'],
   ['support', 'Support', 'Problem?'],
-  ['connections', 'Connections', 'Garmin, Strava'],
+  // Apps blocking where Connections was (2026-12-03, same as the phone): people open Settings
+  // looking for it. It opens App Preferences › Apps blocking; Connections moved into App Preferences.
+  ['blocking', 'Apps blocking', 'Instagram, TikTok, YouTube, Facebook, 18+'],
   ['faith', 'Faith', 'Bible · Optional. Off by default.'],
   ['language', 'Language', 'English']
 ];
@@ -60,7 +62,7 @@ const open = {};
 const LISTS = {
   prefs: [['theme', 'Theme & Appearance', 'Colour style, look, size'], ['notif', 'Notifications', 'What the app tells you, and when'],
     ['sound', 'Sound & Haptics', 'Clicks and the Focus sounds'], ['behavior', 'Behavior', 'Start-up, animations, swiping, the island'],
-    ['blocking', 'Apps blocking', 'Shorts, Reels, games, programs'], ['panels', 'Side panels', 'Widgets beside the pages'], ['keys', 'Shortcuts', 'Change any key the app listens to'], ['lock', 'App lock', 'A password when the app starts']],
+    ['blocking', 'Apps blocking', 'Shorts, Reels, games, programs'], ['panels', 'Side panels', 'Widgets beside the pages'], ['keys', 'Shortcuts', 'Change any key the app listens to'], ['lock', 'App lock', 'A password when the app starts'], ['connections', 'Connections', 'Garmin, Strava']],
   account: [['login', 'Log-in', 'Your account, and the sync with your phone'], ['privmode', 'Full Privacy Mode', 'Offline: nothing leaves this laptop'], ['gray', 'Black and White', 'The whole screen grey between two times · Pro'],
     ['plan', 'Subscription & Billing', 'Free or Pro'], ['backup', 'Data & Backup', 'Snapshots, backup files, restore']],
   support: [['help', 'Help Center', 'Getting Started and the shortcuts'], ['bug', 'Report a bug', ''], ['feature', 'Feature Request', ''],
@@ -534,7 +536,8 @@ ${p.colorStyle === 'glass' ? glassHtml(p) : ''}${TONE_STYLES.includes(p.colorSty
         <button class="switch ${locked ? 'on' : ''}" data-act="lock-toggle" aria-label="App lock"></button></div>
       ${locked ? link('set-password', 'Change password', 'You get a new recovery code with it.') : ''}
       <div class="set-note">Setting a password also gives you a recovery code - your way back in if you forget it.</div>`) +
-    group('blocking', 'Apps blocking', blockingHtml());
+    group('blocking', 'Apps blocking', blockingHtml()) +
+    connectionsGroup(s);
 }
 
 /** Pro: between two times the whole laptop (Windows colour filter) and the phone lose their colour. */
@@ -580,14 +583,13 @@ function blockingHtml() {
     <div class="set-note">Windows does not let one app look inside another app's page, so sites are recognised by the browser tab's title - the same way you would spot them. Blocking runs while the app is open or in the tray.</div>`;
 }
 
-function connectionsHtml(s) {
+function connectionsGroup(s) {
   const days = Object.keys(s.health || {}).filter(k => k.startsWith('h:')).sort();
   const origins = s.health?.origins?.list || [];
   const last = days.length ? days[days.length - 1].slice(2) : null;
   const pretty = last ? `${last.slice(6, 8)}.${last.slice(4, 6)}.${last.slice(0, 4)}` : '';
   const names = origins.map(o => o.name || o.label || o.pkg || o).filter(x => typeof x === 'string');
-  return header(s, 'Connections') +
-    group('watch', 'Garmin, Strava and your watch', `
+  return group('connections', 'Connections', `
       <div class="set-row static"><div><div class="set-title">${days.length ? 'Connected through your phone' : 'Nothing from a watch yet'}</div>
         <div class="set-sub">${days.length
           ? `${days.length} days of watch data on this laptop${pretty ? `, the newest from ${pretty}` : ''}${names.length ? ` - from ${esc(names.join(', '))}` : ''}. It shows on Spartan, in the watch lens.`
@@ -991,12 +993,12 @@ export default {
     const s = getState();
     const detailScroll = el.querySelector('.set-detail')?.scrollTop || 0;
     const body = section === 'why' ? whyHtml() : section === 'account' ? accountHtml(s) : section === 'support' ? supportHtml(s)
-      : section === 'connections' ? connectionsHtml(s) : section === 'language' ? languageHtml(s) : section === 'faith' ? faithHtml(s) : prefsHtml(s);
+      : section === 'language' ? languageHtml(s) : section === 'faith' ? faithHtml(s) : prefsHtml(s);
     el.innerHTML = `
       <div class="settings2">
         <nav class="set-menu">
           <div class="set-title-row" data-rise><h1 class="page-title">Settings</h1><span class="set-tagline">Make this app individually for you.</span></div>
-          ${SECTIONS.map(([id, t, sub]) => `<button class="set-item press ${id === section ? 'on' : ''}" data-section="${id}" data-rise><span class="t">${t}</span><span class="s${id === 'language' ? ' no-i18n' : ''}">${id === 'language' ? (LANG_LABEL[s.prefs.language] || 'English') : sub}</span></button>`).join('')}
+          ${SECTIONS.map(([id, t, sub]) => `<button class="set-item press ${(id === 'blocking' ? section === 'prefs' && open.prefs === 'blocking' : id === section && !(id === 'prefs' && open.prefs === 'blocking')) ? 'on' : ''}" data-section="${id}" data-rise><span class="t">${t}</span><span class="s${id === 'language' ? ' no-i18n' : ''}">${id === 'language' ? (LANG_LABEL[s.prefs.language] || 'English') : sub}</span></button>`).join('')}
           <div class="about muted" data-rise>Make Yourself for Windows <span id="ver"></span></div>
         </nav>
         <div class="set-detail" data-section="${section}">
@@ -1030,9 +1032,14 @@ export default {
 
     hoverOpen(el.querySelectorAll('.set-item[data-section]'));
     el.querySelectorAll('[data-section]').forEach(b => b.onclick = () => {
-      if (section === b.dataset.section) return;
-      section = b.dataset.section;
-      open[section] = null;       // a screen always opens on its list
+      if (b.dataset.section === 'blocking') {
+        if (section === 'prefs' && open.prefs === 'blocking') return;
+        section = 'prefs'; open.prefs = 'blocking';
+      } else {
+        if (section === b.dataset.section && !(section === 'prefs' && open.prefs === 'blocking')) return;
+        section = b.dataset.section;
+        open[section] = null;       // a screen always opens on its list
+      }
       play('swish');
       this.render(el, { go, entering: true });
       import('../motion.js').then(m => m.enterPage(el.querySelector('.set-detail')));

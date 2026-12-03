@@ -518,8 +518,11 @@ export function taskDetail(id) {
         ${task.description ? `<p class="td-desc">${esc(task.description)}</p>` : ''}
         <div class="td-meta">${type} • ${task.isRecurring ? 'recurring' : 'one-time'}</div>
         ${days ? `<div class="td-meta">${days}</div>` : ''}
-        <div class="actions"><button class="textbtn" data-act="edit">EDIT</button></div>
+        <div class="actions">${task.isRecurring ? '<button class="textbtn" data-act="stats">STATS</button>' : ''}<button class="textbtn" data-act="edit">EDIT</button></div>
       </div>`;
     el.querySelector('[data-act="edit"]').onclick = () => { close(); addTaskSheet(task); };
+    // STATS: this habit's record and its N-day challenge (2026-12-03, same as the phone).
+    const st = el.querySelector('[data-act="stats"]');
+    if (st) st.onclick = () => { close(); setTimeout(() => import('../habitstats.js').then(m => m.openHabitStats(task.id)), 60); };
   }, { width: 520 });
 }
