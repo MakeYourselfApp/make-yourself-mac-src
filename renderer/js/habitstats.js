@@ -4,7 +4,7 @@
 // streak, best streak, total ticks. Only days the habit is scheduled count, today only once ticked.
 // Plus an optional N-day challenge ("30 days of cold showers"): every day counts, days off too, and
 // at the end it reads "27 of 30 days · 90%". The challenge is kept on this laptop (localStorage).
-import { getState } from './store.js';
+import { getState, update } from './store.js';
 import { esc, openSheet } from './ui.js';
 import { dayKey, addDays } from './logic.js';
 import { tf } from './i18n.js';
@@ -12,8 +12,18 @@ import { play } from './sound.js';
 
 const RANGES = [7, 30, 80, 0];        // 0 = since the habit was made
 const CHALLENGES = [7, 30, 66, 100];
-const KEY = id => `habit_challenge_${id}`;
+const KEY = id => `habit_challenge_${id}`; // old per-laptop store, read once and moved into prefs
 let range = 30;
+
+// Synced with the phone (settingsync key habitChallenges): prefs.habitChallenges = { taskId: "yyyy-MM-dd|len" }.
+function writeChallenge(id, v) {
+  update(x => {
+    const m = { ...(x.prefs.habitChallenges || {}) };
+    if (v) m[String(id)] = `${v.start}|${v.len}`; else delete m[String(id)];
+    x.prefs.habitChallenges = m;
+  }, { silent: true });
+  localStorage.removeItem(KEY(id));
+}
 
 const today0 = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const isoDow = d => ((d.getDay() + 6) % 7) + 1; // 1 = Monday
@@ -26,7 +36,14 @@ function daysSince(ms) {
 const lastDays = n => Array.from({ length: n }, (_, i) => addDays(today0(), i - n + 1));
 
 function readChallenge(id) {
-  try { const v = JSON.parse(localStorage.getItem(KEY(id)) || 'null'); return v && v.start && v.len ? v : null; } catch { return null; }
+  const raw = (getState().prefs.habitChallenges || {})[String(id)];
+  const m = /^(\d{4}-\d{2}-\d{2})\|(\d{1,3})$/.exec(raw || '');
+  if (m) return { start: m[1], len: +m[2] };
+  try { // one made before the sync (2026-12-03): move it across
+    const v = JSON.parse(localStorage.getItem(KEY(id)) || 'null');
+    if (v && v.start && v.len) { writeChallenge(id, v); return v; }
+  } catch { /* nothing kept */ }
+  return null;
 }
 
 export function openHabitStats(id) {
@@ -92,11 +109,10 @@ export function openHabitStats(id) {
           </div>
         </div>`;
       el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { range = +b.dataset.r; play('tap'); draw(); });
-      el.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { localStorage.setItem(KEY(task.id), JSON.stringify({ start: tk, len: +b.dataset.ch })); play('check'); draw(); });
+      el.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { writeChallenge(task.id, { start: tk, len: +b.dataset.ch }); play('check'); draw(); });
       const end = el.querySelector('[data-chend]');
       if (end) end.onclick = () => {
-        if (end.dataset.chend === 'again') localStorage.setItem(KEY(task.id), JSON.stringify({ start: tk, len: ch.len }));
-        else localStorage.removeItem(KEY(task.id));
+        writeChallenge(task.id, end.dataset.chend === 'again' ? { start: tk, len: ch.len } : null);
         play('tap'); draw();
       };
     };

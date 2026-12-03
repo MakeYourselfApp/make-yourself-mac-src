@@ -28,7 +28,6 @@ const SECTIONS = [
   // Apps blocking where Connections was (2026-12-03, same as the phone): people open Settings
   // looking for it. It opens App Preferences › Apps blocking; Connections moved into App Preferences.
   ['blocking', 'Apps blocking', 'Instagram, TikTok, YouTube, Facebook, 18+'],
-  ['faith', 'Faith', 'Bible · Optional. Off by default.'],
   ['language', 'Language', 'English']
 ];
 const LANG_LABEL = { en: 'English', pl: 'Polski', de: 'Deutsch', cs: 'Čeština', sk: 'Slovenčina', it: 'Italiano', es: 'Español', fr: 'Français', nb: 'Norsk', hu: 'Magyar' };
@@ -62,7 +61,7 @@ const open = {};
 const LISTS = {
   prefs: [['theme', 'Theme & Appearance', 'Colour style, look, size'], ['notif', 'Notifications', 'What the app tells you, and when'],
     ['sound', 'Sound & Haptics', 'Clicks and the Focus sounds'], ['behavior', 'Behavior', 'Start-up, animations, swiping, the island'],
-    ['blocking', 'Apps blocking', 'Shorts, Reels, games, programs'], ['panels', 'Side panels', 'Widgets beside the pages'], ['keys', 'Shortcuts', 'Change any key the app listens to'], ['lock', 'App lock', 'A password when the app starts'], ['connections', 'Connections', 'Garmin, Strava']],
+    ['blocking', 'Apps blocking', 'Shorts, Reels, games, programs'], ['panels', 'Side panels', 'Widgets beside the pages'], ['keys', 'Shortcuts', 'Change any key the app listens to'], ['lock', 'App lock', 'A password when the app starts'], ['faith', 'Faith', 'Bible · Optional. Off by default.'], ['connections', 'Connections', 'Garmin, Strava']],
   account: [['login', 'Log-in', 'Your account, and the sync with your phone'], ['privmode', 'Full Privacy Mode', 'Offline: nothing leaves this laptop'], ['gray', 'Black and White', 'The whole screen grey between two times · Pro'],
     ['plan', 'Subscription & Billing', 'Free or Pro'], ['backup', 'Data & Backup', 'Snapshots, backup files, restore']],
   support: [['help', 'Help Center', 'Getting Started and the shortcuts'], ['bug', 'Report a bug', ''], ['feature', 'Feature Request', ''],
@@ -537,6 +536,7 @@ ${p.colorStyle === 'glass' ? glassHtml(p) : ''}${TONE_STYLES.includes(p.colorSty
       ${locked ? link('set-password', 'Change password', 'You get a new recovery code with it.') : ''}
       <div class="set-note">Setting a password also gives you a recovery code - your way back in if you forget it.</div>`) +
     group('blocking', 'Apps blocking', blockingHtml()) +
+    faithGroup(s) +
     connectionsGroup(s);
 }
 
@@ -598,10 +598,10 @@ function connectionsGroup(s) {
       <div class="set-note">Connecting and disconnecting is done in the phone app: Settings → Connections. Windows has no Health Connect, so the laptop reads what the phone brought in - it never talks to Garmin or Strava itself.</div>`);
 }
 
-function faithHtml(s) {
-  return header(s, 'Faith') +
-    group('faith', 'Bible', toggle('bible', 'Bible', s.prefs.bible ? 'On. The Bible is on your Books shelf.' : 'Off. Turn on to read the Bible in the app.')) +
-    `<p class="muted small" style="margin:14px 4px;max-width:560px">English text: public domain, from ebible.org. Your place and progress sync only between your own devices. Double-click a word to translate it (the word and its sentence are sent to Google Translate).</p>`;
+// Faith lives inside App Preferences, as on the phone (2026-12-03).
+function faithGroup(s) {
+  return group('faith', 'Faith', toggle('bible', 'Bible', s.prefs.bible ? 'On. The Bible is on your Books shelf.' : 'Off. Turn on to read the Bible in the app.') +
+    `<p class="muted small" style="margin:14px 4px;max-width:560px">English text: public domain, from ebible.org. Your place and progress sync only between your own devices. Double-click a word to translate it (the word and its sentence are sent to Google Translate).</p>`);
 }
 
 function languageHtml(s) {
@@ -993,7 +993,7 @@ export default {
     const s = getState();
     const detailScroll = el.querySelector('.set-detail')?.scrollTop || 0;
     const body = section === 'why' ? whyHtml() : section === 'account' ? accountHtml(s) : section === 'support' ? supportHtml(s)
-      : section === 'language' ? languageHtml(s) : section === 'faith' ? faithHtml(s) : prefsHtml(s);
+      : section === 'language' ? languageHtml(s) : prefsHtml(s);
     el.innerHTML = `
       <div class="settings2">
         <nav class="set-menu">

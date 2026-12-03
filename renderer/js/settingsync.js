@@ -96,6 +96,8 @@ const KEYS = {
   // Daedalus overview: true = "With cover", false = "Name only" (phone pref_ideas_show_covers).
   ideaCovers: { get: s => s.prefs.ideaCovers !== false, set: (s, v) => { s.prefs.ideaCovers = v !== false; }, def: true },
   ideaMap: jsonText('ideaMap'),
+  // Habit challenges (habitstats.js): { taskId: "yyyy-MM-dd|len" }, phone app_preferences habit_challenges.
+  habitChallenges: jsonText('habitChallenges'),
   // Goals: the whole list as JSON text (the phone's goals_prefs/goals_v2); '[]' = untouched.
   goals: {
     get: s => (Array.isArray(s.prefs.goalsV2) && s.prefs.goalsV2.length ? JSON.stringify(s.prefs.goalsV2) : '[]'),

@@ -141,6 +141,7 @@ export function openGoals(after) {
         <div class="fr-h">NEW GOAL</div>
         <div class="fr-join"><input data-new class="fr-input" placeholder="${esc(tf('e.g. 5 perfect days · 10 h focus month · 1000 zł'))}"><button class="fr-btn on fr-joinbtn" data-act="add">Add</button></div>
         <div class="muted fr-small" style="margin:6px 2px 0" data-explain></div>
+        <div class="muted fr-small" style="margin:8px 2px 0">${esc(tf('Type a number and what it is. It counts for this week; add "month" for this month or "long-term" for no end.'))}</div>
       </div>`;
       const q = s => el.querySelector(s), qa = s => el.querySelectorAll(s);
       q('[data-act="close"]').onclick = () => close();

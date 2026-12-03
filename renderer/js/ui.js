@@ -80,9 +80,12 @@ export function toast(text, { ms = 2200 } = {}) {
 export function toastAction(text, onClick, ms = 5000) {
   toast(text, { ms });
   const el = $('#toast');
+  void el.offsetWidth; // restart the draining line for a second UNDO in a row
   el.classList.add('action');
-  el.onclick = () => { el.onclick = null; el.classList.remove('on', 'action'); onClick(); };
-  setTimeout(() => { if (el.textContent === text) { el.onclick = null; el.classList.remove('action'); } }, ms);
+  // The click fades it out as frosted glass; the class goes only once it is invisible (no white flash).
+  el.onclick = () => { el.onclick = null; el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.classList.remove('action'); }, 320); onClick(); };
+  setTimeout(() => { if (el.textContent === text) el.onclick = null; }, ms);
+  setTimeout(() => { if (el.textContent === text && !el.classList.contains('on')) el.classList.remove('action'); }, ms + 320);
 }
 
 /** Pill tabs with a sliding white thumb (the Five's Aurelius/Daedalus/... switch). */
