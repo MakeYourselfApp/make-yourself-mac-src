@@ -1,0 +1,1 @@
+hu.json is made from FreeDict (https://freedict.org), entries filtered and a few added. Licence: GNU GPL.

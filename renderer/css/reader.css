@@ -1,0 +1,321 @@
+/* ---------- Book reader (js/pages/five/reader.js): a Socrates book's own EPUB / PDF ---------- */
+.rd-screen .screen-inner { max-width: 980px; padding-top: 0; }
+.rd-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 0 14px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.rd-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-t b { font-size: 17px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-t span { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-tools { position: relative; display: flex; align-items: center; gap: 8px; flex: none; }
+.rd-aa { display: flex; gap: 6px; }
+.rd-btn { height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+.rd-btn:hover { color: var(--ink); border-color: var(--line-2); }
+.rd-btn[data-act="done"] { background: var(--invert-bg); color: var(--invert-ink); border-color: var(--invert-bg); }
+.rd-page { min-width: 86px; text-align: right; font-size: 13px; letter-spacing: .14em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rd-progress { position: fixed; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); z-index: 3; }
+.rd-progress i { display: block; height: 100%; width: var(--p, 0%); background: var(--ink); transition: width .3s ease; }
+.rd-toc { position: absolute; top: calc(100% - 4px); right: 0; width: min(420px, 80vw); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; padding: 6px 16px; background: var(--card); border: 1px solid var(--card-edge); border-radius: 14px; box-shadow: var(--shadow); z-index: 4; }
+.rd-toc button { text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.25; color: var(--ink-3); }
+.rd-toc button:last-child { border-bottom: 0; }
+.rd-toc button:hover, .rd-toc button.on { color: var(--ink); }
+
+/* EPUB: one chapter, the reader's own type - the book's CSS is not used */
+.rd-text { max-width: 700px; margin: 40px auto 0; font-size: var(--rd-size, 20px); line-height: 1.62; color: var(--ink); user-select: text; padding-bottom: 60px; overflow-wrap: break-word; }
+.rd-text p { margin: 0 0 1em; }
+.rd-text :is(h1, h2, h3) { line-height: 1.1; letter-spacing: -.02em; margin: 1.2em 0 .7em; }
+.rd-text h1 { font-size: 1.9em; } .rd-text h2 { font-size: 1.5em; } .rd-text h3 { font-size: 1.2em; }
+.rd-text :is(h4, h5, h6) { font-size: 1em; margin: 1em 0 .5em; }
+.rd-text blockquote { margin: 0 0 1em; padding-left: 18px; border-left: 2px solid var(--ink); }
+.rd-text :is(ul, ol) { margin: 0 0 1em; padding-left: 1.3em; }
+.rd-text img { display: block; max-width: 100%; max-height: 80vh; height: auto; margin: 1em auto; border-radius: 4px; }
+.rd-text a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ink-4); cursor: pointer; }
+.rd-text hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+.rd-text table { border-collapse: collapse; font-size: .85em; margin: 0 0 1em; }
+.rd-text :is(td, th) { border: 1px solid var(--line); padding: 4px 8px; }
+.rd-text pre { white-space: pre-wrap; font-size: .8em; }
+.rd-next { display: flex; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
+
+/* PDF: one page at a time, fitted to the window */
+.rd-pdf { overflow: hidden; }
+.rd-pdf .screen-inner { max-width: none; height: 100%; padding: 0 84px; display: flex; flex-direction: column; }
+.rd-pdf .rd { display: flex; flex-direction: column; height: 100%; }
+.rd-pdf .rd-body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 12px; padding: 14px 0 66px; }
+.rd-nav { width: 52px; height: 52px; border-radius: 50%; font-size: 34px; line-height: 1; color: var(--ink-2); background: var(--fill); }
+.rd-nav:hover:not(:disabled) { color: var(--ink); background: var(--fill-2); }
+.rd-nav:disabled { opacity: .25; cursor: default; }
+.rd-stage { height: 100%; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; }
+.rd-sheet { position: relative; flex: none; margin: auto; background: #fff; box-shadow: 0 10px 40px rgba(0, 0, 0, .45); --scale-round-x: 1px; --scale-round-y: 1px; }
+.rd-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rd-hls { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; }
+.rd-hls .rd-hl { position: absolute; border-radius: 2px; }
+.rd-zv { min-width: 62px; font-variant-numeric: tabular-nums; }
+.rd-like.on { color: var(--ink); border-color: var(--line-2); }
+
+/* pdf.js text layer (from pdfjs-dist web/pdf_viewer.css, only what the reader uses): invisible words
+   laid over the picture so they can be selected */
+.textLayer { position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; z-index: 0; }
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index: 1; }
+.textLayer span.markedContent { top: 0; height: 0; }
+.textLayer ::selection { background: rgba(0, 90, 255, .28); }
+.textLayer br::selection { background: transparent; }
+.textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; }
+.textLayer.selecting .endOfContent { top: 0; }
+
+/* marks: marker colours stay colours in every style; underline follows the ink */
+.rd-hl.c-yellow { background: rgba(255, 214, 10, .45); }
+.rd-hl.c-green { background: rgba(70, 215, 110, .40); }
+.rd-hl.c-blue { background: rgba(70, 160, 255, .40); }
+.rd-hl.c-pink { background: rgba(255, 90, 160, .40); }
+.rd-hl.c-line { background: none; box-shadow: inset 0 -2px 0 currentColor; }
+.rd-hls .rd-hl.c-line { box-shadow: inset 0 -2px 0 #000; }
+mark.rd-hl { color: inherit; padding: 0; border-radius: 2px; cursor: pointer; }
+mark.rd-hl.fav { text-decoration: underline dotted; text-underline-offset: 4px; }
+.rd-hl.flash { animation: rd-flash 1.3s ease; }
+@keyframes rd-flash { 0%, 60% { outline: 2px solid var(--ink); outline-offset: 2px; } 100% { outline: 2px solid transparent; outline-offset: 6px; } }
+
+.rd-selbar { position: absolute; z-index: 6; display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--card-edge); box-shadow: var(--shadow); animation: rd-pop .18s cubic-bezier(.16, 1, .3, 1); }
+.rd-screen .rd-selbar { position: fixed; }
+@keyframes rd-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+.rd-sw { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-2); font-size: 13px; font-weight: 700; color: var(--ink); flex: none; display: inline-grid; place-items: center; }
+.rd-sw.c-yellow { background: #ffd60a; } .rd-sw.c-green { background: #46d76e; } .rd-sw.c-blue { background: #46a0ff; } .rd-sw.c-pink { background: #ff5aa0; }
+.rd-sw.c-line { background: none; text-decoration: underline; text-underline-offset: 3px; }
+.rd-sw.on { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rd-sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+.rd-sb { height: 30px; padding: 0 10px; border-radius: 9px; font-size: 13px; color: var(--ink-2); }
+.rd-sb:hover { color: var(--ink); background: var(--fill); }
+.rd-sb.on { color: var(--invert-ink); background: var(--invert-bg); }
+
+.rd-marks { width: min(460px, 86vw); }
+.rd-mk-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 0 8px; font-size: 11px; letter-spacing: .18em; color: var(--ink-3); border-bottom: 1px solid var(--line); }
+.rd-marks .rd-mk { display: grid; grid-template-columns: 14px 1fr; gap: 4px 10px; align-items: start; }
+.rd-mk .rd-sw { width: 12px; height: 12px; margin-top: 4px; }
+.rd-mk-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-2); }
+.rd-mk small { grid-column: 2; font-size: 10px; letter-spacing: .16em; color: var(--ink-4); }
+.rd-mk-empty { padding: 14px 0; line-height: 1.4; }
+
+/* the reading clock - bottom centre, the app's black/white pill */
+.rd-pill { position: fixed; left: 50%; bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 18px 0 14px; border-radius: 20px; background: var(--invert-bg); color: var(--invert-ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); transform: translate(-50%, 70px); opacity: 0; transition: transform .55s cubic-bezier(.16, 1, .3, 1), opacity .3s ease; pointer-events: none; }
+.rd-pill.show { transform: translate(-50%, 0); opacity: 1; }
+.rd-pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: rd-beat 1.6s ease-in-out infinite; }
+.rd-pill span { font-size: 11px; font-weight: 700; letter-spacing: .2em; }
+.rd-pill b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 42px; }
+.rd-pill.paused { opacity: .55; }
+.rd-pill.paused i { animation: none; opacity: .4; }
+@keyframes rd-beat { 50% { opacity: .25; transform: scale(.7); } }
+.rd-pdf .rd-pill { bottom: 14px; }
+
+/* the Marker tool (reader header) and its colours */
+.rd-marker { display: inline-flex; align-items: center; gap: 7px; }
+.rd-marker svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rd-marker .rd-sw { width: 12px; height: 12px; font-size: 0; }
+.rd-marker.on { background: var(--invert-bg); color: var(--invert-ink); border-color: var(--invert-bg); }
+.rd-pal { position: absolute; top: calc(100% - 4px); right: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--card-edge); box-shadow: var(--shadow); animation: rd-pop .18s cubic-bezier(.16, 1, .3, 1); }
+.rd-pal-hint { font-size: 12px; color: var(--ink-3); margin-left: 4px; white-space: nowrap; }
+.rd-screen.marking .rd-text, .rd-screen.marking .textLayer span { cursor: text; }
+.rd-screen.marking .rd-sheet { cursor: crosshair; }
+.rd-hls .rd-ghost { outline: 1px dashed rgba(0, 0, 0, .5); }
+
+/* the marks browser (pages/five/marks.js) - a sheet over the reader or Socrates */
+.mkb-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.mkb-head h2 { margin: 0; }
+.mkb-search { margin: 16px 0 10px; width: 100%; }
+.mkb-filter { align-items: center; }
+.mkb-count { margin-left: auto; }
+.mkb-list { margin-top: 12px; max-height: min(56vh, 620px); overflow-y: auto; border-top: 1px solid var(--line); }
+.mkb-row { display: grid; grid-template-columns: 14px 1fr; gap: 4px 12px; align-items: start; width: 100%; text-align: left; padding: 12px 4px; border-bottom: 1px solid var(--line); border-radius: 0; }
+.mkb-row:hover { background: var(--fill); }
+.mkb-row .rd-sw { width: 12px; height: 12px; margin-top: 5px; font-size: 0; }
+.mkb-text { font-size: 15px; line-height: 1.45; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mkb-text b, .mkb-row small b { background: var(--invert-bg); color: var(--invert-ink); border-radius: 3px; padding: 0 2px; }
+.mkb-row small { grid-column: 2; font-size: 10.5px; letter-spacing: .16em; color: var(--ink-3); }
+.mkb-empty { padding: 26px 4px; line-height: 1.5; }
+
+/* double-click translation (wordtr.js) */
+.wt-card { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 20; width: min(560px, 92vw); max-height: 40vh; overflow: auto;
+  padding: 14px 20px; border-radius: 16px; background: #0b0b0b; color: #fff; border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); font-size: 15px; line-height: 1.45; user-select: text; }
+.wt-word { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.wt-out b { font-size: 24px; }
+.wt-out p { margin: 6px 0 0; opacity: .8; }
+
+/* the text fills the window's width, whatever the type size */
+.screen.rd-screen:not(.rd-pdf) .screen-inner, .screen.book-screen .screen-inner { max-width: none; }
+.rd-screen .rd-text { max-width: none; }
+.book-screen .bk > .bk-text { max-width: none; }
+
+/* an open Daedalus page leaves the bottom bar free, and hides when another tab is chosen */
+.screen.idea-screen { bottom: 64px; }
+.screen.idea-screen.parked { display: none; }
+
+/* split: book left, page right (splitpane.js) */
+.sp-toggle { position: fixed; left: 14px; bottom: 16px; border: 1px solid var(--line); background: var(--bg); z-index: 6; height: 44px; padding: 0 14px; border-radius: 14px; font-size: 13px; color: var(--ink-2); }
+.sp-toggle:hover, .sp-toggle.on { background: var(--fill); color: var(--ink); }
+.screen.split { right: 38vw; }
+.screen.split .bk { grid-template-columns: 170px minmax(0, 1fr); gap: 24px; }
+.screen.split .screen-inner { padding-right: 28px; }
+.screen.split .rd-pill, .screen.split .wt-card { left: 31vw; }
+.screen.split .wt-card { width: min(560px, 58vw); }
+.sp-pane { position: fixed; top: 36px; right: 0; bottom: 0; width: 38vw; z-index: 7; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; background: var(--bg); border-left: 1px solid var(--line); }
+.sp-pick, .sp-new { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+.sp-lines { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; font-size: 18px; line-height: 1.5; user-select: text; }
+.sp-lines p { margin: 0 0 .5em; }
+.wt-add { margin-top: 10px; }
+
+/* split: the picker (Daedalus cards) and the docked page editor take the right half */
+.screen.split { right: 50vw; }
+.screen.split .rd-pill, .screen.split .wt-card { left: 25vw; }
+.screen.split .wt-card { width: min(560px, 46vw); }
+.sp-pane { width: 50vw; overflow-y: auto; }
+.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+.sp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-content: start; }
+.sp-cards .dg-card { width: 100%; }
+.sp-cards .dg-kids { display: none; }
+.screen.idea-screen.docked { left: 50vw; bottom: 0; z-index: 61; border-left: 1px solid var(--line); }
+.screen.idea-screen.docked .screen-inner { max-width: none; padding-right: 0; padding-left: 0; }
+.screen.idea-screen.docked .screen-back, .screen.idea-screen.docked .ip-side, .screen.idea-screen.docked .ip-show { display: none; }
+.screen.idea-screen.docked .ip-body { grid-template-columns: minmax(0, 1fr); }
+.screen.idea-screen.docked .ip-col { padding-left: 28px; padding-right: 28px; }
+
+/* "you stopped here" (flash.js): a soft pill opens around the word, a line draws itself under it,
+   a ring of light goes out twice, then it all fades */
+.rd-here { position: fixed; z-index: 8; border-radius: 10px; pointer-events: none; background: color-mix(in srgb, var(--ink) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); animation: rdHere 5s cubic-bezier(.22, 1, .36, 1) both; }
+.rd-here::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; animation: rdRing 1.3s cubic-bezier(.22, 1, .36, 1) .35s 3 both; }
+.rd-here::after { content: ''; position: absolute; left: 7px; right: 7px; bottom: 1px; height: 3px; border-radius: 2px; background: #ffd60a;
+  box-shadow: 0 0 10px rgba(255, 214, 10, .8); transform-origin: left; animation: rdLine .8s cubic-bezier(.65, 0, .35, 1) .15s both; }
+@keyframes rdHere { 0% { opacity: 0; transform: scale(1.12); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.98); } }
+@keyframes rdRing { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 45%, transparent); } 100% { box-shadow: 0 0 22px 14px transparent; } }
+@keyframes rdLine { from { transform: scaleX(0); } }
+
+/* the border is dragged: --split is the page's share of the window */
+.screen.split { right: var(--split, 50vw); }
+.sp-pane { width: var(--split, 50vw); }
+.screen.idea-screen.docked { left: calc(100vw - var(--split, 50vw)); }
+.screen.split .rd-pill, .screen.split .wt-card { left: calc((100vw - var(--split, 50vw)) / 2); }
+.screen.split .wt-card { width: min(560px, calc(100vw - var(--split, 50vw) - 24px)); }
+.sp-grip { position: fixed; top: 36px; bottom: 0; right: calc(var(--split, 50vw) - 7px); width: 14px; z-index: 62; cursor: col-resize; touch-action: none; }
+.sp-grip::after { content: ''; position: absolute; left: 5px; top: calc(50% - 28px); width: 4px; height: 56px; border-radius: 3px; background: var(--ink-3); }
+.sp-grip:hover::after { background: var(--ink); }
+
+/* lines in columns fill them across - 1 2 3, 1 2 3; everything else stays wide */
+.d-blocks[data-cols] { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 0; align-items: start; align-content: start; }
+.d-blocks[data-cols] > * { grid-column: 1 / -1; }
+.d-blocks[data-cols] > .blk[data-c="2"] { grid-column: span 6; }
+.d-blocks[data-cols] > .blk[data-c="3"] { grid-column: span 4; }
+.d-blocks[data-cols] > .blk[data-c="4"] { grid-column: span 3; }
+.d-blocks[data-cols] > .blk[data-c="2"][data-first] { grid-column: 1 / span 6; }
+.d-blocks[data-cols] > .blk[data-c="3"][data-first] { grid-column: 1 / span 4; }
+.d-blocks[data-cols] > .blk[data-c="4"][data-first] { grid-column: 1 / span 3; }
+.dp-cols { display: flex; gap: 6px; padding: 2px 10px 8px; }
+.dp-cols button { flex: 1; min-width: 40px; height: 34px; border-radius: 8px; border: 1px solid var(--line); }
+.dp-cols button:hover { background: var(--ink); color: var(--bg); }
+/* Animations off: app.css ends every animation at once, which left this mark at its last, invisible frame */
+.no-motion .rd-here, .no-motion .rd-here::before, .no-motion .rd-here::after { animation: none !important; }
+.d-blocks[data-cols] > .blk[data-c] { padding-right: 20px; min-width: 0; }
+
+/* Bible home: the list in the middle, statistics as cards filling both sides */
+.bk.bs-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; gap: clamp(16px, 2vw, 32px); padding: 0 clamp(16px, 2vw, 32px); width: 100%; max-width: 1800px; margin: 0 auto; }
+.bk.bs-home > article { padding: 0 !important; min-width: 0; }
+.bs-side { position: sticky; top: 12px; height: calc(100vh - 70px); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; scrollbar-width: none; }
+.bs-side:first-child { padding-top: 46px; }
+.bs-card, .bs-tile { border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.bs-card { padding: 14px 16px; display: flex; flex-direction: column; flex: 0 0 auto; }
+.bs-card.bs-grow { flex: 1 0 auto; }
+.bs-card header { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--ink-3); margin-bottom: 10px; }
+.bs-ring { width: min(100%, 250px); aspect-ratio: 1; border-radius: 50%; margin: auto; padding: 11px; background: conic-gradient(var(--ink) calc(var(--p) * 1% + .6%), color-mix(in srgb, var(--ink) 14%, transparent) 0); box-shadow: 0 0 36px color-mix(in srgb, var(--ink) 14%, transparent); }
+.bs-ring > div { width: 100%; height: 100%; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.bs-ring b { font-size: 68px; letter-spacing: -.04em; line-height: 1.1; }
+.bs-ring span, .bs-tile span { font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--ink-3); }
+.bs-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bs-tile { padding: 12px 16px; }
+.bs-tile b { display: block; font-size: 30px; letter-spacing: -.03em; line-height: 1.15; }
+.bs-meter { margin-top: 8px; }
+.bs-meter div { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+.bs-meter div span:last-child { color: var(--ink-3); }
+.bs-meter i { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
+.bs-meter em { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--ink); }
+.bs-era { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.bs-note { font-size: 13px; color: var(--ink-3); }
+.bs-line { position: relative; height: 32px; margin: 4px 8px 0; }
+.bs-line::before, .bs-line em { content: ''; position: absolute; left: 0; right: 0; top: 15px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.bs-line em { right: auto; background: var(--ink); }
+.bs-line i { position: absolute; top: 14px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: var(--ink-2); }
+.bs-line u { position: absolute; top: 9px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: var(--ink); animation: bsDot 1.6s ease-out infinite; }
+.bs-ends { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--ink-3); }
+.bs-map { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
+.bs-map i { position: relative; height: 26px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.bs-map i em { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.bs-map i span { position: relative; font-size: 9px; font-weight: 700; line-height: 1; font-style: normal; color: var(--ink-2); }
+.bs-map i.full { background: var(--ink); } .bs-map i.full em { display: none; } .bs-map i.full span { color: var(--bg); }
+.bs-map i.now { box-shadow: inset 0 0 0 2px var(--ink); } .bs-map i.now span { color: var(--ink); }
+.bs-week { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; min-height: 84px; }
+.bs-week > div { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bs-week i { flex: 1; width: 100%; max-width: 26px; position: relative; border-radius: 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
+.bs-week em { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); border-radius: 6px; }
+.bs-week span { font-size: 10px; font-weight: 700; color: var(--ink-3); }
+@keyframes bsDot { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 40%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+@media (max-width: 940px) { .bk.bs-home { grid-template-columns: minmax(0, 1fr); } .bs-side { position: static; height: auto; } .bs-home > article { order: -1; } }
+
+.bs-card header { font-size: 13px; }
+.bs-ring span { font-size: 14px; }
+.bs-tile b { font-size: 36px; }
+.bs-tile span { font-size: 12px; letter-spacing: .1em; }
+.bs-meter div { font-size: 16px; }
+.bs-note { font-size: 15px; }
+.bs-ends, .bs-week span { font-size: 12px; }
+.bs-map { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.bs-map i { height: 34px; border-radius: 8px; }
+.bs-map i span { font-size: 13px; color: var(--ink); white-space: nowrap; }
+.bs-week { min-height: 130px; flex: 0 0 130px; }
+.bs-card.bs-grow:has(.bs-week) { flex: 0 0 auto; }
+/* Bible in a year */
+.by { border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; margin: 4px 0 22px; background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.by header { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--ink-3); }
+.by h3 { margin: 8px 0 4px; font-size: 26px; letter-spacing: -.02em; }
+.by p { margin: 0; font-size: 15px; color: var(--ink-3); }
+.by .by-bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 12%, transparent); margin: 14px 0; overflow: hidden; }
+.by .by-bar i { display: block; height: 100%; background: var(--ink); border-radius: 5px; min-width: 6px; }
+.by .by-today { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.by .by-today button { border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 15px; }
+.by .by-today button:hover { background: var(--ink); color: var(--bg); }
+.by .by-stop { margin-top: 10px; font-size: 13px; color: var(--ink-3); }
+
+/* the ring fills its card: the card is as tall as the ring, not stretched */
+.bs-card.bs-grow:has(.bs-ring) { flex: 0 0 auto; }
+.bs-ring { width: 100%; max-width: 340px; padding: 15px; }
+.bs-ring b { font-size: clamp(60px, 7vw, 92px); }
+/* the Bible home stands still: only the list in the middle (and a side column under the mouse) scrolls */
+@media (min-width: 941px) {
+  .screen.bs-still { overflow: hidden; }
+  .screen.bs-still .screen-inner { height: 100%; min-height: 0; padding-top: 0; padding-bottom: 0; }
+  .screen.bs-still .bk.bs-home { height: 100%; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .screen.bs-still .bs-home > article, .screen.bs-still .bs-side { position: static; height: auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 24px !important; }
+  .screen.bs-still .bs-side { padding-top: 12px; }
+  .screen.bs-still .bs-side:first-child { padding-top: 52px; }
+}
+@media (min-width: 941px) { .screen.bs-still .bk.bs-home > article { padding-top: 36px !important; } }
+
+/* the Bible home uses the whole window: the sides out to the edges, a wider middle */
+@media (min-width: 941px) {
+  .screen.bs-still .screen-inner { max-width: none; width: 100%; margin: 0; padding-left: 0; padding-right: 0; }
+  .screen.bs-still .bk.bs-home { max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; padding: 0 14px; }
+  .screen.bs-still .bk.bs-home > article { max-width: none !important; }
+}
+/* on the list of books the Split button sat on the statistics; it is there inside a chapter */
+.screen.bs-still:not(.split) .sp-toggle { display: none; }
+
+.wt-label { font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--ink-3); margin: 8px 0 2px; }
+.wt-also { font-size: 16px; line-height: 1.5; }
+
+.wt-had { font-size: 13px; font-weight: 700; margin: 2px 0 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid currentColor; }
+/* The book's own statistics at the top of Contents (reader.js): ring, pages, chapter, a bar per chapter. */
+.rd-stats { display: flex; align-items: center; gap: 18px; padding: 10px 0 8px; }
+.rd-ring.bs-ring { width: 108px; flex: 0 0 108px; padding: 6px; margin: 0; }
+.rd-ring.bs-ring b { font-size: 26px; }
+.rd-ring.bs-ring span { font-size: 9px; }
+.rd-st { display: grid; gap: 1px; }
+.rd-st b { font-size: 19px; letter-spacing: -.02em; color: var(--ink); }
+.rd-st span { font-size: 9.5px; font-weight: 700; letter-spacing: .14em; color: var(--ink-3); margin-bottom: 6px; }
+.rd-stats, .rd-chbars { flex-shrink: 0; }
+.rd-chbars { display: flex; gap: 3px; align-items: flex-end; height: 40px; box-sizing: border-box; padding: 2px 0 12px; border-bottom: 1px solid var(--line); }
+.rd-chbars i { flex: 1; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--ink) calc(14% + var(--f) * 86%), transparent); }
+.rd-chbars i.here { animation: rdHere 1.8s ease-in-out infinite; }
+@keyframes rdHere { 50% { opacity: .55; } }

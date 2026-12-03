@@ -1,0 +1,6 @@
+<!-- Injected into the MSIX manifest by electron-builder (appx.customExtensionsPath). The Store copy
+     cannot register itself in the Run key like the installer copy does; Windows starts it through
+     this task instead, and the user switches it in Settings > Apps > Startup. -->
+<desktop:Extension Category="windows.startupTask" Executable="app\Make Yourself.exe" EntryPoint="Windows.FullTrustApplication">
+  <desktop:StartupTask TaskId="MakeYourselfStartup" Enabled="true" DisplayName="Make Yourself" />
+</desktop:Extension>

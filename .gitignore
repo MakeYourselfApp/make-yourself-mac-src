@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.pfx
+*.key
+*.pem
+.env*
+
+backups/

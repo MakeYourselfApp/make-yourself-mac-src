@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; media-src 'self' blob:">
+  <title>Make Yourself Island</title>
+  <link rel="stylesheet" href="css/island.css">
+</head>
+<body>
+  <div id="island" class="collapsed">
+    <div class="pill-face">
+      <span class="dot"></span>
+      <span class="face-text" id="face">Make Yourself</span>
+    </div>
+    <div class="panel">
+      <header class="top">
+        <div class="brand"><i></i><span>MAKE YOURSELF</span></div>
+        <nav class="tabs" id="tabs"></nav>
+        <div class="right"><span class="when" id="when"></span><button class="openapp" id="openapp" title="Open the app">↗</button></div>
+      </header>
+      <section class="body" id="body"></section>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <canvas id="behind" aria-hidden="true"></canvas>
+  <script type="module" src="js/island.js"></script>
+</body>
+</html>

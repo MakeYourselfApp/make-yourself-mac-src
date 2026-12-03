@@ -1,0 +1,9 @@
+pl.json is made from FreeDict eng-pol 0.2.1 (https://freedict.org), with entries filtered and a few added.
+The dictionary text is released by its authors under the GNU GFDL 1.2 or later and distributed by FreeDict under the GNU GPL 3.0 or later.
+
+Original authors: Tadeusz Piotrowski, Zygmunt Saloni (1992)
+
+SGML by: Katarzyna Głowińska, Marcin Woliński (2000)
+
+TEI P5 XML by: Piotr Bański (2010) 
+

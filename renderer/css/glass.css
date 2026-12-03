@@ -1,0 +1,268 @@
+/* ---------- Colour style: Liquid Glass (laptop-only, a trial) ----------
+   Everything that is a surface becomes a pane of clear glass: it shows what is behind it, blurred
+   and a little brighter, and carries light on its rim - a bright top edge, a faint bottom one.
+   What is behind the glass is the user's choice (#glass-bg, js/glass.js): black, a palette of deep
+   colour as slow rays of light, or their own picture. js/glass.js also gives each pane its lens -
+   the bending of the view along the rim. html[...] on purpose: the style buttons in Settings carry
+   data-style too. */
+html[data-style="glass"] {
+  color-scheme: dark;
+  /* THE COLOURS THE USER CHOOSES (Settings > Liquid Glass > Colours), each one on its own - picking
+     one never changes another, and none of them changes the ground:
+       --head  titles            --ink  words, numbers, icons      --dim  small grey labels
+       --rim   edges of tiles, cards and buttons                   --line hairlines and dividers
+     White by default; grey or black are for a light picture. A dark edge is drawn stronger
+     (--rim-k / --line-k) - at white's strength it could not be seen. --on-ink is the label on a lit
+     control and is always the opposite of the ink. --veil is the ground: black, or white only when
+     the PICTURE is set to Bright. */
+  --head-rgb: 255, 255, 255;
+  --ink-rgb: 255, 255, 255;
+  --dim-rgb: 255, 255, 255;
+  --rim-rgb: 255, 255, 255;
+  --line-rgb: 255, 255, 255;
+  --rim-k: 1;
+  --line-k: 1;
+  --on-ink-rgb: 0, 0, 0;
+  --veil-rgb: 0, 0, 0;
+  --bg: rgb(var(--veil-rgb));
+  --ink: rgb(var(--ink-rgb));
+  --ink-2: rgba(var(--dim-rgb), 0.80);
+  --ink-3: rgba(var(--dim-rgb), 0.58);
+  --ink-4: rgba(var(--dim-rgb), 0.32);
+  --line: rgba(var(--line-rgb), calc(0.14 * var(--line-k)));
+  --line-2: rgba(var(--line-rgb), calc(0.32 * var(--line-k)));
+  --card: rgba(var(--rim-rgb), 0.022);
+  --card-edge: rgba(var(--rim-rgb), calc(0.10 * var(--rim-k)));
+  --fill: rgba(var(--rim-rgb), 0.07);
+  --fill-2: rgba(var(--rim-rgb), 0.13);
+  --invert-bg: rgba(var(--ink-rgb), 0.92);
+  --invert-ink: rgb(var(--on-ink-rgb));
+  --chart-fill-top: rgba(var(--ink-rgb), 0.30);
+  --chart-fill-bottom: rgba(var(--ink-rgb), 0);
+  --accent: rgb(var(--ink-rgb));
+  --shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  --glass: blur(26px) saturate(175%) brightness(1.1);
+  --glass-deep: blur(34px) saturate(150%);
+  /* The rim of a clear pane, as light falls on it from the top left: a bright hairline there, a
+     weaker one answering from the bottom right, and a soft glow just inside both. */
+  --rim: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.46 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.2 * var(--rim-k))), inset 0 0 0 1px rgba(var(--rim-rgb), .045),
+    inset 0 16px 24px -18px rgba(var(--rim-rgb), .3), inset 0 -20px 28px -24px rgba(var(--rim-rgb), .16);
+  /* The shadow a pane of glass throws on what is behind it: a wide soft one far below, a tight dark
+     one right under the edge, and a little shade inside the bottom rim - the thickness of the glass.
+     Without it a clear pane is only a frame. */
+  --drop: 0 28px 60px -20px rgba(0, 0, 0, .62), 0 10px 22px -10px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
+  --drop-s: 0 8px 18px -8px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .35);
+  --thick: inset 0 -14px 22px -18px rgba(0, 0, 0, .55);
+  --sheen: linear-gradient(155deg, rgba(var(--rim-rgb), .075) 0%, rgba(var(--rim-rgb), .012) 34%, rgba(var(--rim-rgb), 0) 62%, rgba(var(--rim-rgb), .03) 100%);
+  --tint: color-mix(in srgb, var(--g2, transparent) 9%, transparent);
+}
+html[data-style="glass"][data-glass-head="grey"] { --head-rgb: 150, 153, 160; }
+html[data-style="glass"][data-glass-head="black"] { --head-rgb: 0, 0, 0; }
+html[data-style="glass"][data-glass-ink="grey"] { --ink-rgb: 150, 153, 160; }
+html[data-style="glass"][data-glass-ink="black"] { --ink-rgb: 0, 0, 0; --on-ink-rgb: 255, 255, 255; }
+html[data-style="glass"][data-glass-dim="grey"] { --dim-rgb: 150, 153, 160; }
+html[data-style="glass"][data-glass-dim="black"] { --dim-rgb: 0, 0, 0; }
+html[data-style="glass"][data-glass-rim="grey"] { --rim-rgb: 128, 130, 136; --rim-k: 1.6; }
+html[data-style="glass"][data-glass-rim="black"] { --rim-rgb: 0, 0, 0; --rim-k: 2.6; }
+html[data-style="glass"][data-glass-line="grey"] { --line-rgb: 128, 130, 136; --line-k: 1.6; }
+html[data-style="glass"][data-glass-line="black"] { --line-rgb: 0, 0, 0; --line-k: 2.6; }
+html[data-style="glass"][data-glass-shade="bright"] { --veil-rgb: 255, 255, 255; }
+/* Titles have their own colour. */
+html[data-style="glass"] :is(.page-title, h1, h2) { color: rgb(var(--head-rgb)); }
+/* Marks that sit ON the ink (a tick in a filled box, a badge) used the ground colour - which is
+   the ink's opposite only by luck. They take --on-ink. */
+html[data-style="glass"] :is(.sub-badge, .bc-mark, .sp-tick.on, .sp-set:not(.todo) .sp-set-done) { color: var(--invert-ink); }
+html[data-style="glass"] :is(.bt.done .bt-box, .rt-row.done .rt-box)::after { border-color: var(--invert-ink); }
+html[data-style="glass"] ::selection { color: var(--invert-ink); }
+html[data-style="glass"] .rd-dot { fill: rgb(var(--on-ink-rgb)); }
+
+/* Behind the glass. */
+html[data-style="glass"] body { background: transparent; }
+#glass-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #000; }
+/* Colour: two fans of light rising from one point below the window, swaying against each other -
+   one slow, composed movement. Everything fades to black toward the top. */
+.gb-wash { position: absolute; inset: 0; background: radial-gradient(150% 120% at 50% 125%, var(--g1) 0%, color-mix(in srgb, var(--g1) 55%, #000) 48%, #000 100%); }
+/* The stage turns a few degrees with every page change (--page-i from app.js), about the same point
+   the rays rise from - so going from page to page swings the light across the window. */
+.gb-stage { position: absolute; inset: 0; transform-origin: 50% 118%; transform: rotate(calc((var(--page-i, 0) - 2.5) * 9deg)); transition: transform 1.5s cubic-bezier(.16, 1, .3, 1); }
+#glass-bg[data-bg="image"] .gb-stage { transform: translateX(calc((var(--page-i, 0) - 2.5) * -1.1%)); }
+.gb-rays { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; transform-origin: 50% 103%; will-change: transform; opacity: .95; animation: gbSway 15s ease-in-out infinite alternate; }
+.gb-rays.two { opacity: .5; animation: gbSwayBack 21s ease-in-out infinite alternate; }
+@keyframes gbSway { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes gbSwayBack { from { transform: rotate(28deg); } to { transform: rotate(-28deg); } }
+/* A broad soft band of light crossing the window and coming back - the movement you actually notice. */
+.gb-sweep { position: absolute; inset: -20% -60%; will-change: transform; opacity: .75;
+  background: linear-gradient(104deg, transparent 30%, color-mix(in srgb, var(--g2) 26%, transparent) 42%, color-mix(in srgb, var(--g2) 58%, transparent) 50%, color-mix(in srgb, var(--g2) 26%, transparent) 58%, transparent 70%);
+  animation: gbSweep 12s ease-in-out infinite alternate; }
+@keyframes gbSweep { from { transform: translateX(-34%); } to { transform: translateX(34%); } }
+#glass-bg[data-bg="colour"] .gb-veil { position: absolute; inset: 0; background: radial-gradient(130% 100% at 50% 112%, transparent 0%, rgba(0, 0, 0, .2) 55%, rgba(0, 0, 0, .68) 100%); }
+/* Picture: softly out of focus, dimmed so white type holds, breathing in very slowly. */
+.gb-img { position: absolute; inset: -7%; background: center / cover no-repeat; filter: blur(var(--gb-blur, 9px)) brightness(.5) saturate(1.05); }
+@keyframes gbBreathe { from { transform: scale(1) translate3d(-1.2%, -.6%, 0); } to { transform: scale(1.12) translate3d(1.2%, .8%, 0); } }
+#glass-bg[data-bg="image"] .gb-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .12) 28%, rgba(0, 0, 0, .18) 70%, rgba(0, 0, 0, .62) 100%); }
+#glass-bg.still *, .no-motion #glass-bg * { animation: none !important; }
+
+/* Panes: cards, side panels, sheets, menus. */
+html[data-style="glass"] #toast { background: rgba(var(--veil-rgb), .4); color: var(--ink); border-color: var(--card-edge); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); box-shadow: var(--rim); }
+html[data-style="glass"] :is(.card, .rp, .sheet:not(.bare), .d-pop) {
+  background: var(--sheen), linear-gradient(var(--tint), var(--tint)), var(--card);
+  border-color: var(--card-edge);
+  -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass);
+  box-shadow: var(--rim), var(--thick), var(--drop);
+}
+html[data-style="glass"] .card, html[data-style="glass"] .rp { border-radius: 28px; }
+html[data-style="glass"] :is(.sheet:not(.bare), .d-pop) { background: var(--sheen), linear-gradient(var(--tint), var(--tint)), rgba(var(--veil-rgb), .34); box-shadow: var(--rim), 0 30px 80px rgba(0, 0, 0, .5); }
+/* A pane inside a pane must not blur twice (it would only show its parent, darker). */
+html[data-style="glass"] :is(.card, .rp, .sheet) .card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--rim), var(--drop-s); }
+/* The light the pointer carries over a pane. */
+html[data-style="glass"] .cursor-fx .card, html[data-style="glass"].cursor-fx .card {
+  background: radial-gradient(360px circle at var(--mx, -500px) var(--my, -500px), rgba(var(--rim-rgb), .13), transparent 60%), var(--sheen), linear-gradient(var(--tint), var(--tint)), var(--card);
+}
+
+/* Full-window layers: thick glass over the page they came from. */
+html[data-style="glass"] :is(.screen, #focus-layer, .tour, #gate) {
+  background: rgba(var(--veil-rgb), .14);
+  -webkit-backdrop-filter: var(--glass-deep); backdrop-filter: var(--glass-deep);
+}
+html[data-style="glass"] #sheet-layer .scrim { background: rgba(var(--veil-rgb), .3); backdrop-filter: blur(18px) saturate(150%); }
+
+/* The bottom bar. By default it is simply part of the page - no line, no pane, nothing that sets it
+   apart (the user's wish). Settings > Liquid Glass > Bottom bar "Glass" turns it into a pane. */
+html[data-style="glass"] #nav { background: transparent; border-top-color: transparent; }
+html[data-style="glass"][data-glass-nav="glass"] #nav {
+  background: linear-gradient(180deg, rgba(var(--rim-rgb), .07), rgba(var(--rim-rgb), .02));
+  -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass);
+  box-shadow: inset 0 1px 0 rgba(var(--rim-rgb), .26);
+}
+html[data-style="glass"] #nav .bar { box-shadow: 0 0 14px rgba(var(--ink-rgb), .7), 0 0 34px rgba(160, 190, 255, .5); }
+
+/* Controls: small panes - no blur of their own (too many of them), just the fill and the rim. */
+html[data-style="glass"] :is(.chip, .btn, .tabs, .rf-row button, .rp-ic, .rp-save, .days button, .style-swatch, .at-pick) {
+  background: transparent;
+  border-color: rgba(var(--rim-rgb), calc(.22 * var(--rim-k)));
+  box-shadow: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.26 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.08 * var(--rim-k))), var(--drop-s);
+}
+html[data-style="glass"] :is(.chip, .btn, .rf-row button):hover { background: rgba(var(--rim-rgb), .08); }
+/* The chosen one is lit from inside: milk glass with dark ink. */
+html[data-style="glass"] :is(.chip.on, .btn.solid, .rp-run:not(.on), .tabs .thumb, .days button.on, .plan-chip.on),
+html[data-style="glass"] .rp-note:has(.rp-notefield:not(:placeholder-shown)) .rp-save {
+  background: linear-gradient(180deg, rgba(var(--ink-rgb), .96), rgba(var(--ink-rgb), .8));
+  color: var(--invert-ink); border-color: rgba(var(--ink-rgb), .6);
+  box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 1), 0 6px 22px rgba(var(--ink-rgb), .14), var(--drop-s);
+}
+html[data-style="glass"] .rp-run.on { background: transparent; box-shadow: var(--rim), var(--drop-s); }
+html[data-style="glass"] :is(.field, .rp-notefield) {
+  background: rgba(var(--rim-rgb), .03); border-color: rgba(var(--rim-rgb), calc(.2 * var(--rim-k))); box-shadow: none; color: var(--ink);
+}
+html[data-style="glass"] .tasks > .add-plus { background: transparent; }
+html[data-style="glass"] :is(.ip-dock) { background: rgba(var(--veil-rgb), .3); backdrop-filter: var(--glass); }
+html[data-style="glass"] .switch::after { background: rgb(var(--ink-rgb)); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+html[data-style="glass"] #titlebar .pill { background: linear-gradient(180deg, rgba(var(--rim-rgb), .22), rgba(var(--rim-rgb), .08)); color: var(--ink); border: 1px solid rgba(var(--rim-rgb), calc(.26 * var(--rim-k))); backdrop-filter: var(--glass); box-shadow: inset 0 1px 0 rgba(var(--rim-rgb), .4); }
+html[data-style="glass"] ::-webkit-scrollbar-thumb { background: rgba(var(--rim-rgb), .18); border-color: transparent; background-clip: padding-box; }
+
+/* The "Yours" colour and the picture's blur: our own sliders (the system colour dialog looked like
+   plain Windows). */
+.g-sliders { display: flex; flex-direction: column; gap: 14px; }
+.g-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 14px; font-size: 11px; font-weight: 700; letter-spacing: .2em; color: var(--ink-3); }
+.g-slider output { text-align: right; font-size: 13px; letter-spacing: 0; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.g-slider input { grid-row: 2; grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 99px; margin: 0; outline: none; cursor: pointer;
+  background: var(--track, var(--line-2)); box-shadow: inset 0 0 0 1px rgba(var(--rim-rgb), .16), inset 0 1px 3px rgba(0, 0, 0, .5); }
+.g-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; background: var(--thumb, rgba(var(--rim-rgb), .25));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(var(--rim-rgb), .6); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.g-slider input:active::-webkit-slider-thumb { transform: scale(1.14); }
+.g-preview { height: 54px; border-radius: 14px; border: 1px solid var(--line); }
+
+/* TILES AND CARDS, Clear (the default): nothing but the rim - you see straight through them.
+   "Glass" in Settings gives them the pane (and its lens) back. */
+html[data-style="glass"][data-glass-tiles="clear"] :is(.rp, .card) {
+  background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-color: rgba(var(--rim-rgb), calc(.09 * var(--rim-k)));
+  box-shadow: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.34 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.14 * var(--rim-k))),
+    inset 0 14px 22px -18px rgba(var(--rim-rgb), .22), var(--thick), var(--drop);
+}
+/* A card inside a tile or another card: the small shadow, or the big ones pile up into a black slab. */
+html[data-style="glass"][data-glass-tiles="clear"] :is(.card, .rp, .sheet) .card { box-shadow: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.3 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.12 * var(--rim-k))), var(--drop-s); }
+/* No shadow while a page slides: it would be painted again for every frame of the move. */
+html[data-style="glass"] #pager:is(.moving, .dragging) :is(.card, .chip, .btn) { box-shadow: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.3 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.12 * var(--rim-k))) !important; }
+/* Things that kept a fill of their own: the Settings "Get Back to Work" pill (dark label on a grey
+   slab), the Mirror's frame and tiles, the profile disc. Panes like everything else, in the ink. */
+html[data-style="glass"] .back-to-work { background: transparent; color: var(--ink); border-color: rgba(var(--rim-rgb), calc(.22 * var(--rim-k))); }
+html[data-style="glass"] :is(.mp-frame, .mp-tile, .mf-add, .dream-frame, .style-swatch, .glass-pal button, .panel-pick) { background: transparent; }
+html[data-style="glass"] .rt-row:hover, html[data-style="glass"] .textbtn:hover { background: rgba(var(--rim-rgb), .07); }
+/* WHILE A PAGE IS MOVING its panes stop bending and blurring what is behind them: the filter would
+   have to be worked out again for every frame of the slide, and that was the stutter. */
+html[data-style="glass"] #pager:is(.moving, .dragging) .card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* HOW BRIGHT THE PICTURE IS (Settings > Liquid Glass > Picture): Dimmed (the default, for white
+   type), Natural (as it is), Bright (washed light, for black type). Its own setting - the text
+   colour used to decide it, so choosing black type turned the whole page white. */
+html[data-glass-shade="natural"] .gb-img { filter: blur(var(--gb-blur, 9px)) brightness(.86) saturate(1.02); }
+html[data-glass-shade="natural"] #glass-bg[data-bg="image"] .gb-veil { background: linear-gradient(180deg, rgba(0, 0, 0, .22) 0%, rgba(0, 0, 0, .04) 30%, rgba(0, 0, 0, .06) 70%, rgba(0, 0, 0, .28) 100%); }
+html[data-glass-shade="bright"] .gb-img { filter: blur(var(--gb-blur, 9px)) brightness(1.04) saturate(1.02); }
+html[data-glass-shade="bright"] #glass-bg[data-bg="image"] .gb-veil { background: linear-gradient(180deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .1) 30%, rgba(255, 255, 255, .14) 70%, rgba(255, 255, 255, .4) 100%); }
+
+/* The heading over the colour switches in Settings. */
+.g-colours { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 700; letter-spacing: .2em; color: var(--ink-3); }
+.g-colours span { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; letter-spacing: 0; }
+
+/* THE TWO BIG FRAMES - "Add your dream" and the Mirror's - are panes like everything else under
+   Liquid Glass: round, light on the rim, a shadow under them (they were thin square outlines). */
+html[data-style="glass"] :is(.mp-frame, .dream-frame, .dream-frame.has) {
+  border-radius: 28px; border-color: rgba(var(--rim-rgb), calc(.16 * var(--rim-k)));
+  box-shadow: var(--rim), var(--thick), var(--drop);
+}
+/* EVOLVE. Its page was black by design in every style; under Liquid Glass it is glass too: the
+   page already takes the thick-glass ground of every full-window screen, and here its buttons,
+   chips and cards stop being black slabs. The camera and the film stay black - they are pictures. */
+html[data-style="glass"] .evo-screen :is(.evo-btn:not(.solid), .evo-chip:not(.on), .evo-pchip:not(.on), .evo-next, .evo-remind, .evo-card) {
+  background: transparent; border-color: rgba(var(--rim-rgb), calc(.2 * var(--rim-k)));
+  box-shadow: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.3 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.1 * var(--rim-k))), var(--drop-s);
+}
+html[data-style="glass"] .evo-screen :is(.evo-btn:not(.solid), .evo-chip:not(.on), .evo-pchip:not(.on)):hover { background: rgba(var(--rim-rgb), .08); }
+html[data-style="glass"] .evo-screen :is(.evo-cell, .evo-cmp) { background: transparent; box-shadow: var(--drop-s); }
+html[data-style="glass"] .evo-screen .evo-bar .mark i { background: transparent; }
+
+/* AURELIUS UNDER LIQUID GLASS (2026-10-23). The tabs + pins pane is a pane of the same glass as the
+   cards (sheen, palette tint, rim) - it used to be the plain black veil, so it carried no colour.
+   The two ends of the chat darken in the PALETTE's colour (black in black, pink in pink) and blur
+   what passes under them, fading out with a mask instead of a hard band. */
+html[data-style="glass"] .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs::before {
+  background: var(--sheen), linear-gradient(color-mix(in srgb, var(--g2, transparent) 22%, transparent), color-mix(in srgb, var(--g2, transparent) 22%, transparent)), var(--card);
+  -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass);
+  box-shadow: var(--rim); border-color: var(--card-edge);
+}
+html[data-style="glass"] .j-fade { --fade: color-mix(in srgb, var(--g2, #000) 38%, rgb(var(--veil-rgb))); }
+html[data-style="glass"] .j-fade.top { background: linear-gradient(var(--fade), color-mix(in srgb, var(--fade) 40%, transparent) 60%, transparent); -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+html[data-style="glass"] .j-fade.bot { background: linear-gradient(transparent, color-mix(in srgb, var(--fade) 60%, transparent) var(--edge, 60px), var(--fade)); -webkit-mask-image: linear-gradient(transparent, #000 50%); mask-image: linear-gradient(transparent, #000 50%); }
+
+/* 2026-10-23 b: the island is clear like the tiles - no milk, no blur, only the rim. */
+html[data-style="glass"][data-glass-tiles="clear"] .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs::before {
+  background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-color: rgba(var(--rim-rgb), calc(.09 * var(--rim-k)));
+  box-shadow: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.34 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.14 * var(--rim-k))), inset 0 14px 22px -18px rgba(var(--rim-rgb), .22), var(--drop-s);
+}
+
+/* 2026-10-23 c (his second pass, seen on screenshots):
+   - the clear island and the pins blur what passes under them (still no milk);
+   - the ends of the chat only blur: no dark tint, and the top one is short again;
+   - full-window screens (media viewer, book reader) reach up under the title bar, so the bar is
+     not a black strip over a blurred page, and the reader's own bar is glass, not black. */
+html[data-style="glass"][data-glass-tiles="clear"] .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs::before,
+html[data-style="glass"] .journal:not([data-pins="under"]) .jp-cap {
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+}
+html[data-style="glass"] .j-fade { display: none; }
+html[data-style="glass"] .j-pb.top { height: calc(var(--five-top, 0px) + 20px); }
+html[data-style="glass"] .j-pb.bot { height: calc(var(--bar-h, 0px) + 30px); }
+html[data-style="glass"] .screen { top: 0; padding-top: 36px; }
+#titlebar { z-index: 61; }
+html[data-style="glass"] .rd-bar { top: 0; background: transparent; border-bottom-color: rgba(var(--rim-rgb), calc(.12 * var(--rim-k))); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
+
+/* 2026-10-24: on Aurelius the chat runs up to the very top of the window, under the title bar -
+   the page used to end 36 px down and cut the pictures off there. */
+#pager:has(.page.target .five-body[data-tab="aurelius"]) { top: 0; }
+#pager:has(.page.target .five-body[data-tab="aurelius"]) .page { padding-top: 36px; }
+html[data-style="glass"] .j-pb.top { height: calc(var(--five-top, 0px) - 10px); }
+html[data-style="glass"] .j-pb.top b:nth-child(1) { --m: #000 0%, #000 40%, transparent 85%; }
+html[data-style="glass"] .j-pb.top b:nth-child(2) { --m: #000 0%, #000 20%, transparent 60%; }
+html[data-style="glass"] .j-pb.top b:nth-child(3) { --m: #000 0%, transparent 35%; }

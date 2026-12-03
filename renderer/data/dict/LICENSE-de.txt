@@ -1,0 +1,1 @@
+de.json is made from WikDict (https://www.wikdict.com), data from Wiktionary via DBnary, entries filtered. Licence: CC BY-SA 3.0.

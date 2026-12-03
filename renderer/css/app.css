@@ -1,0 +1,562 @@
+@font-face { font-family: 'Make Yourself Sans'; src: url('../fonts/MakeYourselfSans-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Make Yourself Sans'; src: url('../fonts/MakeYourselfSans-Bold.woff2') format('woff2'); font-weight: 700; }
+
+/* ---------- Colour styles (the phone's Dark / White Elegance / Red Beast) ---------- */
+:root, [data-style="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --ink: #ffffff;
+  --ink-2: #b3b3b3;
+  --ink-3: #7c7c7c;
+  --ink-4: #4a4a4a;
+  --line: rgba(255, 255, 255, 0.13);
+  --line-2: rgba(255, 255, 255, 0.24);
+  --card: #000000;
+  --card-edge: #2c2c2c;
+  --fill: #141414;
+  --fill-2: #1f1f1f;
+  --invert-bg: #ffffff;
+  --invert-ink: #000000;
+  --chart-fill-top: rgba(255, 255, 255, 0.26);
+  --chart-fill-bottom: rgba(255, 255, 255, 0);
+  --accent: #ffffff;
+  --shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+[data-style="white"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --ink: #000000;
+  --ink-2: #4c4c4c;
+  --ink-3: #6a6a6a;
+  --ink-4: #c4c4c4;
+  --line: rgba(0, 0, 0, 0.10);
+  --line-2: rgba(0, 0, 0, 0.22);
+  --card: #ffffff;
+  --card-edge: #dedede;
+  --fill: #f2f2f2;
+  --fill-2: #e8e8e8;
+  --invert-bg: #000000;
+  --invert-ink: #ffffff;
+  --chart-fill-top: rgba(0, 0, 0, 0.16);
+  --chart-fill-bottom: rgba(0, 0, 0, 0);
+  --accent: #000000;
+  --shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
+}
+[data-style="red"] {
+  color-scheme: dark;
+  --bg: #B00020;
+  --ink: #ffffff;
+  --ink-2: rgba(255, 255, 255, 0.82);
+  --ink-3: rgba(255, 255, 255, 0.62);
+  --ink-4: rgba(255, 255, 255, 0.35);
+  --line: rgba(255, 255, 255, 0.22);
+  --line-2: rgba(255, 255, 255, 0.4);
+  --card: #B00020;
+  --card-edge: rgba(255, 255, 255, 0.35);
+  --fill: rgba(0, 0, 0, 0.16);
+  --fill-2: rgba(0, 0, 0, 0.26);
+  --invert-bg: #ffffff;
+  --invert-ink: #B00020;
+  --chart-fill-top: rgba(255, 255, 255, 0.34);
+  --chart-fill-bottom: rgba(255, 255, 255, 0);
+  --accent: #ffffff;
+  --shadow: 0 30px 80px rgba(40, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+body {
+  font-family: 'Make Yourself Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  transition: background-color .5s ease, color .5s ease;
+}
+input, textarea, button, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+::selection { background: var(--ink); color: var(--bg); }
+[contenteditable], input, textarea { user-select: text; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--fill-2); border-radius: 10px; border: 3px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Window chrome ---------- */
+#titlebar {
+  position: fixed; inset: 0 0 auto 0; height: 36px; z-index: 50;
+  display: flex; align-items: center; gap: 10px; padding: 0 16px;
+  -webkit-app-region: drag;
+  font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-3);
+}
+#titlebar .mark { width: 14px; height: 14px; border-radius: 4px; background: var(--invert-bg); position: relative; }
+#titlebar .mark::after { content: ''; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--invert-ink); }
+#titlebar .pill {
+  -webkit-app-region: no-drag;
+  margin-left: 14px; letter-spacing: .08em; text-transform: none; font-size: 12px;
+  display: none; align-items: center; justify-content: center; gap: 8px; height: 22px; padding: 0 12px; border-radius: 99px;
+  line-height: 1; font-variant-numeric: tabular-nums;
+  background: var(--invert-bg); color: var(--invert-ink); cursor: pointer;
+}
+#titlebar .pill.on { display: inline-flex; }
+#titlebar .pill .dot { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* ---------- Pager (the phone's ViewPager, side by side) ---------- */
+#pager { position: fixed; top: 36px; left: var(--rail-l, 0px); right: var(--rail-r, 0px); bottom: 64px; overflow: hidden; transition: left .5s cubic-bezier(.16, 1, .3, 1), right .5s cubic-bezier(.16, 1, .3, 1); }
+#track { display: flex; height: 100%; will-change: transform; }
+.page {
+  flex: 0 0 100%; height: 100%; overflow-y: auto; overflow-x: hidden;
+  container: page / inline-size;
+  transform-origin: 50% 40%;
+  /* Not border-radius: animating the rounded clip of a whole page is redone on every frame of the
+     slide, and on a heavy page (Discipline's chat) that was the stutter. The corners just switch. */
+  transition: transform .62s cubic-bezier(.22, .9, .24, 1), opacity .62s ease;
+}
+#pager.moving .page { transform: scale(.93); opacity: .55; border-radius: 22px; }
+#pager.moving .page.target { opacity: 1; }
+/* Under two fingers the pages lift a little at once, so even a slow sweep is answered right away. */
+#pager.dragging .page { transform: scale(.96); border-radius: 18px; transition-duration: .25s; }
+#pager.dragging .page:not(.target) { opacity: .7; }
+.page-inner { max-width: calc(1400px * var(--wcap, 1)); margin: 0 auto; padding: 28px 56px 56px; min-height: 100%; }
+
+/* ---------- Bottom navigation (same labels, same moving bar as the phone) ---------- */
+#nav {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: 40;
+  background: var(--bg);
+  transition: background-color .5s ease;
+}
+#nav .items { position: relative; max-width: 980px; height: 100%; margin: 0 auto; display: flex; }
+#nav button {
+  flex: 1; height: 100%; font-size: 15px; color: var(--ink-3); letter-spacing: .01em;
+  transition: color .3s ease;
+}
+#nav button:hover { color: var(--ink-2); }
+#nav button.on { color: var(--ink); }
+#nav button span { display: inline-block; }
+#nav .bar {
+  position: absolute; top: -1px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ink);
+  transition: transform .55s cubic-bezier(.3, 1.35, .45, 1), width .55s cubic-bezier(.3, 1.35, .45, 1);
+}
+
+/* ---------- Shared building blocks ---------- */
+.card {
+  background: var(--card); border: 1px solid var(--card-edge); border-radius: 20px;
+  transition: border-color .3s ease, background-color .5s ease;
+}
+.card.pad { padding: 22px 24px; }
+.card-title { font-size: 22px; color: var(--ink-2); }
+.eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+.muted { color: var(--ink-3); }
+.hairline { height: 1px; background: var(--line); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 18px; border-radius: 12px;
+  border: 1px solid var(--card-edge); background: var(--fill);
+  font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.btn:hover { border-color: var(--line-2); }
+.btn.solid { background: var(--invert-bg); color: var(--invert-ink); border-color: transparent; }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--fill); }
+.btn.big { height: 54px; font-size: 15px; font-weight: 700; border-radius: 16px; }
+.textbtn { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; padding: 8px 10px; border-radius: 10px; }
+.textbtn:hover { background: var(--fill); }
+
+.chip {
+  height: 36px; padding: 0 18px; border-radius: 99px; font-size: 14px; color: var(--ink-2);
+  border: 1px solid var(--card-edge); background: transparent; white-space: nowrap;
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+.chip:hover { color: var(--ink); }
+.chip.on { background: var(--invert-bg); color: var(--invert-ink); border-color: transparent; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips.nowrap { flex-wrap: nowrap; flex-shrink: 0; }
+
+.tabs {
+  display: flex; gap: 4px; padding: 5px; border: 1px solid var(--card-edge); border-radius: 99px;
+  position: relative; width: fit-content;
+}
+.tabs button { position: relative; z-index: 1; height: 38px; padding: 0 26px; border-radius: 99px; font-size: 14px; color: var(--ink-3); transition: color .3s ease; }
+.tabs button:hover { color: var(--ink-2); }
+.tabs button.on { color: var(--invert-ink); }
+.tabs button.lifted { z-index: 2; transition: color .3s ease; cursor: grabbing; }
+.tabs .thumb {
+  position: absolute; top: 5px; bottom: 5px; border-radius: 99px; background: var(--invert-bg);
+  transition: transform .5s cubic-bezier(.3, 1.3, .45, 1), width .5s cubic-bezier(.3, 1.3, .45, 1);
+}
+
+.field {
+  width: 100%; height: 48px; padding: 0 16px; border-radius: 14px; outline: none;
+  background: var(--fill); border: 1px solid transparent; color: var(--ink);
+  transition: border-color .2s ease;
+}
+.field:focus { border-color: var(--line-2); }
+.field::placeholder, textarea::placeholder { color: var(--ink-3); }
+textarea.field { height: auto; min-height: 96px; padding: 14px 16px; resize: vertical; line-height: 1.4; }
+
+.check {
+  width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; border: 1.6px solid var(--ink-2);
+  position: relative; transition: background-color .25s ease, border-color .25s ease;
+}
+.check::after {
+  content: ''; position: absolute; left: 8.5px; top: 4.5px; width: 6px; height: 11px;
+  border: solid var(--invert-ink); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0);
+  transition: transform .35s cubic-bezier(.3, 1.6, .5, 1);
+}
+.check.on { background: var(--ink); border-color: var(--ink); }
+.check.on::after { transform: rotate(45deg) scale(1); }
+
+/* The phone's SwitchMaterial, as ThemeManager tints it: a thin track in the page's ink and a round
+   knob in the page's own colour (black knob on a white track on Dark, white on black on White
+   Elegance, the red on white on Red Beast), lifted by a small shadow. The knob hangs over the
+   track's ends; on/off is where the knob sits, and the track is fuller when on. */
+.switch { width: 44px; height: 26px; position: relative; flex: 0 0 44px; background: none; border-radius: 99px; }
+.switch::before { content: ''; position: absolute; left: 5px; right: 5px; top: 6px; height: 14px; border-radius: 99px; background: var(--ink); opacity: .3; transition: opacity .25s ease; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 1px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 3px rgba(0, 0, 0, .45), 0 0 0 1px var(--line-2); transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+.switch.on::before { opacity: .62; }
+.switch.on::after { transform: translateX(20px); }
+.switch:hover::before { opacity: .45; }
+.switch.on:hover::before { opacity: .75; }
+
+.empty { color: var(--ink-3); font-size: 15px; padding: 18px 0; }
+
+/* ---------- Sheets (the phone's WhiteBlurDialog) ---------- */
+#sheet-layer { position: fixed; inset: 0; z-index: 80; display: none; }
+#sheet-layer.on { display: block; }
+#sheet-layer .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); backdrop-filter: blur(14px); opacity: 0; transition: opacity .3s ease; }
+#sheet-layer.show .scrim { opacity: 1; }
+.sheet {
+  position: absolute; left: 50%; top: 50%; width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 120px); overflow: auto;
+  transform: translate(-50%, -46%) scale(.94); opacity: 0;
+  background: var(--bg); border: 1px solid var(--card-edge); border-radius: 26px; padding: 28px;
+  box-shadow: var(--shadow);
+  transition: transform .45s cubic-bezier(.25, 1.35, .45, 1), opacity .25s ease;
+}
+#sheet-layer.show .sheet { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.sheet h2 { margin: 0 0 18px; font-size: 26px; font-weight: 400; }
+.sheet .row { display: flex; gap: 10px; align-items: center; }
+.sheet .stack { display: flex; flex-direction: column; gap: 12px; }
+.sheet .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+/* A bare sheet (the phone's AddTaskDialog): no card, the words sit on the blurred page itself. */
+.sheet.bare { background: transparent; border: 0; box-shadow: none; padding: 8px 4px; overflow: visible; }
+#sheet-layer:has(.sheet.bare) .scrim { background: color-mix(in srgb, var(--bg) 74%, transparent); backdrop-filter: blur(22px); }
+.at { display: flex; flex-direction: column; font-size: 20px; }
+/* One line, as on the phone: ADD TASK on the left, REMIND and TODAY on the right - all the same
+   plain capitals; then NAME, DESCRIPTION, and CREATE in the middle underneath. */
+.at-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.at-title, .at-opt, .at-save { font-size: 20px; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; padding: 6px 0; border-radius: 8px; }
+.at-opts { display: flex; gap: 18px; }
+.at-opt { color: var(--ink-3); transition: color .2s ease; }
+.at-opt:hover, .at-opt.set { color: var(--ink); }
+.at-hint { margin: -6px 0 12px; font-size: 13px; color: var(--ink-3); }
+.at .days { margin: 0 0 12px; }
+.at-in { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 20px; line-height: 1.35; padding: 12px 0; resize: none; }
+.at-in::placeholder { color: var(--ink); opacity: 1; }
+.at-in:focus::placeholder { opacity: .45; }
+.at-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 46px; }
+.at-save { padding: 10px 24px; }
+.at-actions .textbtn { color: var(--ink-3); }
+.days { display: flex; gap: 6px; }
+.days button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--card-edge); font-size: 13px; color: var(--ink-2); }
+.days button.on { background: var(--invert-bg); color: var(--invert-ink); border-color: transparent; }
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: 88px; transform: translate(-50%, 20px); opacity: 0; z-index: 90;
+  background: var(--invert-bg); color: var(--invert-ink); padding: 11px 20px; border-radius: 99px; font-size: 14px;
+  transition: transform .4s cubic-bezier(.25, 1.4, .45, 1), opacity .25s ease; pointer-events: none;
+}
+#toast.on { transform: translate(-50%, 0); opacity: 1; }
+
+/* ---------- Motion helpers ---------- */
+.tap-ring {
+  position: fixed; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  border: 1.5px solid var(--ink); pointer-events: none; z-index: 100;
+  animation: ring .55s cubic-bezier(.2, .8, .3, 1) forwards;
+}
+@keyframes ring { from { transform: scale(1); opacity: .7; } to { transform: scale(7); opacity: 0; } }
+[data-style="gray"] {
+  color-scheme: dark;
+  --bg: #151515;
+  --ink: #ffffff;
+  --ink-2: #b8b8b8;
+  --ink-3: #858585;
+  --ink-4: #525252;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-2: rgba(255, 255, 255, 0.24);
+  --card: #151515;
+  --card-edge: #333333;
+  --fill: #202020;
+  --fill-2: #2a2a2a;
+  --invert-bg: #ffffff;
+  --invert-ink: #151515;
+  --chart-fill-top: rgba(255, 255, 255, 0.24);
+  --chart-fill-bottom: rgba(255, 255, 255, 0);
+  --accent: #ffffff;
+  --shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.no-motion *, .no-motion *::before, .no-motion *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+
+/* ---------- Cursor effects (from the website) ---------- */
+/* The blend mode sits on the FIXED element itself. On the ::before inside it, it blended only
+   inside the ring's own layer (a stacking context is an isolated group), so over a button the
+   ring was just a white disc on white text. Here it inverts whatever is under it, as on the site. */
+.cursor-ring, .cursor-dot {
+  position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none;
+  width: 0; height: 0; opacity: 0; transition: opacity .3s ease; mix-blend-mode: difference;
+}
+.cursor-ring.seen, .cursor-dot.seen { opacity: 1; }
+.cursor-ring::before {
+  content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
+  border: 1.5px solid #fff;
+  transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), background-color .3s ease, opacity .25s ease;
+}
+.cursor-dot::before { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; transition: transform .3s ease; }
+.cursor-ring.hot ~ .cursor-dot::before, .cursor-dot.hot::before { transform: scale(0); }
+.cursor-ring.hot::before { transform: scale(1.6); background: #fff; border-color: #fff; }
+.cursor-ring.down::before { transform: scale(.72); transition-duration: .12s; }
+.cursor-ring.hot.down::before { transform: scale(1.3); transition-duration: .12s; }
+.cursor-ring.text::before { transform: scale(.35); opacity: .6; }
+.cursor-ring.shot::before { animation: sightRecoil .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes sightRecoil { 0% { scale: .8; } 55% { scale: 1.12; } 100% { scale: 1; } }
+/* The sight's four ticks: they sit on the ring, slide inward when you press, rotate into an X over
+   anything clickable, and fold away while you type. */
+.cursor-ring .t { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), opacity .25s ease; }
+.cursor-ring .t::before { content: ''; position: absolute; left: -.75px; top: -31px; width: 1.5px; height: 9px; background: #fff; border-radius: 2px; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.cursor-ring .t.n { transform: rotate(0deg); }
+.cursor-ring .t.e { transform: rotate(90deg); }
+.cursor-ring .t.s { transform: rotate(180deg); }
+.cursor-ring .t.w { transform: rotate(270deg); }
+.cursor-ring.down .t::before { transform: translateY(12px); transition-duration: .12s; }
+.cursor-ring.hot .t { opacity: 0; }
+.cursor-ring.hot .t.n { transform: rotate(45deg); }
+.cursor-ring.hot .t.e { transform: rotate(135deg); }
+.cursor-ring.hot .t.s { transform: rotate(225deg); }
+.cursor-ring.hot .t.w { transform: rotate(315deg); }
+.cursor-ring.text .t { opacity: 0; }
+/* The shockwave a click leaves behind. */
+.cursor-wave { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 199; pointer-events: none; mix-blend-mode: difference; }
+.cursor-wave::before { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #fff; animation: sightWave .6s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes sightWave { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.4); opacity: 0; border-width: .5px; } }
+.no-motion .cursor-ring, .no-motion .cursor-dot, .no-motion .cursor-wave { display: none; }
+/* A soft light that follows the mouse over cards. */
+.cursor-fx .card { background-image: radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), color-mix(in srgb, var(--ink) 7%, transparent), transparent 62%); }
+
+/* ---------- App lock + Welcome screen 2 ---------- */
+#gate { display: none; position: fixed; inset: 0; z-index: 150; background: var(--bg); align-items: center; justify-content: center; }
+#gate.on { display: flex; }
+#gate.out { animation: gateOut .65s cubic-bezier(.6, 0, .3, 1) forwards; }
+@keyframes gateOut { to { opacity: 0; transform: scale(1.06); filter: blur(10px); } }
+.gate-box { width: min(420px, calc(100vw - 48px)); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.gate-box h1 { font-size: 46px; font-weight: 400; margin: 10px 0 0; letter-spacing: -.02em; }
+.gate-box p { margin: 0 0 8px; }
+.gate-box .btn { width: 100%; }
+.gate-mark { width: 64px; height: 64px; border-radius: 16px; background: var(--invert-bg); position: relative; }
+.gate-mark::after { content: ''; position: absolute; inset: 16px; border-radius: 50%; background: var(--invert-ink); }
+.gate-input { text-align: center; font-size: 18px; letter-spacing: .08em; }
+.welcome-line { max-width: 1100px; padding: 0 60px; text-align: center; font-size: clamp(44px, 6vw, 92px); line-height: 1.02; letter-spacing: -.03em; }
+.welcome-line span { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; }
+.welcome-line b { display: inline-block; font-weight: 400; animation: wordUp .9s cubic-bezier(.16, 1, .3, 1) backwards; animation-delay: calc(.15s + var(--i) * 90ms); }
+@keyframes wordUp { from { transform: translateY(110%); } }
+
+/* ---------- Look: Pro (the phone's ThemeManager LOOK_PRO) ----------
+   Look and colour style answer different questions: the style picks the colours, the look picks
+   the geometry. Pro is an instrument panel - cards are the page's own ground held by a hairline,
+   corners tighten to a fixed 14 / 10 pair (cards / controls), and type drops to two weights with
+   a stronger step between a label and its number. Every value is derived from the style's own
+   --ink and --bg (set on body so it also wins over Your Style's inline colours), so it works on Dark, White Elegance, Red Beast, Gray Silence and Your Style. */
+[data-look="pro"] body {
+  --card: var(--bg);
+  --card-edge: color-mix(in srgb, var(--ink) 20%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  --ink-3: color-mix(in srgb, var(--ink) 56%, var(--bg));
+}
+[data-look="pro"] .card { border-radius: 14px; }
+[data-look="pro"] .card:hover { border-color: color-mix(in srgb, var(--ink) 34%, var(--bg)); }
+[data-look="pro"] .card.pad { padding: 18px 20px; }
+[data-look="pro"] .btn, [data-look="pro"] .btn.big, [data-look="pro"] .textbtn { border-radius: 10px; }
+[data-look="pro"] .chip { border-radius: 10px; height: 34px; padding: 0 14px; font-size: 13px; letter-spacing: .04em; }
+[data-look="pro"] .tabs { border-radius: 12px; }
+[data-look="pro"] .tabs button, [data-look="pro"] .tabs .thumb { border-radius: 8px; }
+[data-look="pro"] .field { border-radius: 10px; }
+/* Pro: knob in the text colour, track the strong hairline (ThemeManager's proLook branch). */
+[data-look="pro"] .switch::before { background: var(--line-2); opacity: 1; }
+[data-look="pro"] .switch::after { background: var(--ink-3); box-shadow: none; }
+[data-look="pro"] .switch.on::after { background: var(--ink); }
+[data-look="pro"] .sheet { border-radius: 16px; }
+[data-look="pro"] .page-title { font-weight: 700; letter-spacing: -.035em; }
+[data-look="pro"] .eyebrow { font-size: 10px; letter-spacing: .26em; }
+[data-look="pro"] .stat-num, [data-look="pro"] .dt-num b, [data-look="pro"] .fs-big { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -.03em; }
+[data-look="pro"] .bar-track, [data-look="pro"] .bar-track i, [data-look="pro"] .bar-track.big, [data-look="pro"] .bar-track.big i { border-radius: 3px; }
+[data-look="pro"] #pager.moving .page, [data-look="pro"] #pager.dragging .page { border-radius: 12px; }
+[data-look="pro"] .cursor-fx .card, .cursor-fx[data-look="pro"] .card { background-image: none; }
+#toast.action { pointer-events: auto; cursor: pointer; }
+#toast.action:hover { transform: translate(-50%, 0) scale(1.03); }
+
+/* ---------- Colour style: White Black (laptop-only, born on the island) ----------
+   Black ground, cards of dark glass - and on every page a few cards turned to paper: off-white with
+   black ink. A paper card simply carries the light palette in its own variables, so whatever sits
+   inside it (text, lines, charts drawn from the variables) follows. html[...] on purpose: the style
+   buttons in Settings carry data-style too. */
+html[data-style="wb"] {
+  color-scheme: dark;
+  --bg: #000000; --ink: #ffffff; --ink-2: #b3b3b3; --ink-3: #7c7c7c; --ink-4: #4a4a4a;
+  --line: rgba(255, 255, 255, 0.12); --line-2: rgba(255, 255, 255, 0.24);
+  --card: #0b0b0b; --card-edge: rgba(255, 255, 255, 0.12);
+  --fill: #141414; --fill-2: #1f1f1f;
+  --invert-bg: #f1f0ec; --invert-ink: #000000;
+  --chart-fill-top: rgba(255, 255, 255, 0.26); --chart-fill-bottom: rgba(255, 255, 255, 0);
+  --accent: #ffffff; --shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+}
+html[data-style="wb"] body { background: radial-gradient(120% 70% at 50% 0%, #161616 0%, #070707 45%, #000 100%) fixed; }
+html[data-style="wb"] .card, html[data-style="wb"] .rp {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .025));
+  border-color: var(--card-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+html[data-style="wb"] :is(.quote-card, .stat-hero, .m-hero, .mp-clean, .f-session, .q-card, .stat-tile:first-child, .rail .rp:first-child) {
+  color-scheme: light;
+  --bg: #f1f0ec; --ink: #000000; --ink-2: #3f3f3b; --ink-3: #6f6f69; --ink-4: #b4b3ad;
+  --line: rgba(0, 0, 0, 0.10); --line-2: rgba(0, 0, 0, 0.22);
+  --card: #f1f0ec; --card-edge: #f1f0ec; --fill: #e6e5e0; --fill-2: #dbdad4;
+  --invert-bg: #000000; --invert-ink: #f1f0ec;
+  --chart-fill-top: rgba(0, 0, 0, 0.16); --chart-fill-bottom: rgba(0, 0, 0, 0);
+  --accent: #000000;
+  background: #f1f0ec; border-color: #f1f0ec; color: var(--ink); box-shadow: none;
+}
+
+/* DARK IS BLACK. Plain buttons, the Mirror's frame and tiles and its field sat on the grey --fill;
+   in Dark they are the page's own black held by a hairline (the user's rule: no grey slabs in Dark). */
+html[data-style="dark"] .btn:not(.solid):not(.ghost) { background: transparent; }
+html[data-style="dark"] .btn:not(.solid):hover { background: transparent; border-color: var(--line-2); }
+html[data-style="dark"] :is(.mp-frame, .mp-tile) { background: transparent; }
+html[data-style="dark"] .mirror-page .field { background: transparent; border-color: var(--card-edge); }
+
+/* a page held by the mouse (app.js HOLD AND DRAG) */
+html.page-drag, html.page-drag * { cursor: grabbing !important; user-select: none !important; }
+
+/* KEYBOARD. Tab shows where you are; a mouse click never draws the ring (:focus-visible). */
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.field:focus-visible { outline: none; border-color: var(--line-2); }
+.at-in:focus-visible { outline: none; }
+[contenteditable]:focus-visible, textarea:focus-visible { outline: none; }
+
+/* ---------- Pickers (js/pickers.js): the phone's clock and calendar ---------- */
+.pk-layer { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; }
+.pk-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(16px); opacity: 0; transition: opacity .22s ease; }
+.pk-panel { position: relative; background: var(--bg); border: 1px solid var(--card-edge); border-radius: 30px; padding: 26px 28px 16px; opacity: 0; transform: scale(.94); transition: opacity .2s ease, transform .35s cubic-bezier(.25, 1.35, .45, 1); }
+.pk-layer.show .pk-scrim { opacity: 1; }
+.pk-layer.show .pk-panel { opacity: 1; transform: none; }
+.pk-clock { width: min(430px, calc(100vw - 40px)); display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.pk-time { display: flex; align-items: baseline; gap: 4px; font-size: 68px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.pk-time button { font-size: inherit; color: var(--ink-3); border-radius: 10px; padding: 0 4px; transition: color .2s ease; }
+.pk-time button.on { color: var(--ink); }
+.pk-dial { width: 260px; height: 260px; touch-action: none; cursor: pointer; user-select: none; }
+.pk-dial .rim { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.pk-dial .hand { stroke: var(--ink); stroke-width: 2; }
+.pk-dial .hub { fill: var(--ink); }
+.pk-dial .knob { fill: var(--invert-bg); }
+.pk-dial .tick { fill: var(--invert-ink); }
+.pk-dial text { fill: var(--ink); font-size: 19px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.pk-dial text.i { font-size: 14px; fill: var(--ink-2); }
+.pk-dial text.sel { fill: var(--invert-ink); }
+.pk-actions { align-self: stretch; display: flex; justify-content: flex-end; gap: 6px; }
+.pk-actions button { padding: 10px 14px; border-radius: 10px; font-size: 16px; font-weight: 700; }
+.pk-actions button:hover { background: var(--fill); }
+.pk-cal { width: min(360px, calc(100vw - 40px)); }
+.pk-year { font-size: 18px; color: var(--ink-2); }
+.pk-day { font-size: 36px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 26px; }
+.pk-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.pk-month b { font-size: 16px; }
+.pk-month button { width: 36px; height: 36px; border-radius: 50%; font-size: 24px; line-height: 1; }
+.pk-month button:hover { background: var(--fill); }
+.pk-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 22px; }
+.pk-grid em { font-style: normal; text-align: center; font-size: 14px; color: var(--ink-2); padding: 8px 0 10px; }
+.pk-grid button { aspect-ratio: 1; border-radius: 50%; font-size: 15px; }
+.pk-grid button:hover { background: var(--fill); }
+.pk-grid button.sel { background: var(--invert-bg); color: var(--invert-ink); }
+.pk-grid button:disabled { color: var(--ink-4); pointer-events: none; }
+
+/* ---------- The user's own colours in Your Style and White Black (theme.js applyTones) ----------
+   Five switches, each on its own: titles, text, small text, frames, lines. A switch on Auto sets no
+   attribute and the style keeps its colour. !important because Your Style writes its palette
+   straight onto the root element. White Black's paper cards set their own variables and keep them. */
+html[data-tone-ink="white"] { --ink: #ffffff !important; --accent: #ffffff !important; --invert-bg: #ffffff !important; }
+html[data-tone-ink="grey"] { --ink: #9699a0 !important; --accent: #9699a0 !important; --invert-bg: #9699a0 !important; }
+html[data-tone-ink="black"] { --ink: #000000 !important; --accent: #000000 !important; --invert-bg: #000000 !important; }
+html[data-style="wb"][data-tone-ink="white"], html[data-style="wb"][data-tone-ink="grey"] { --invert-ink: #000000 !important; }
+html[data-style="wb"][data-tone-ink="black"] { --invert-ink: #ffffff !important; }
+html[data-tone-dim="white"] { --ink-2: rgba(255, 255, 255, .82) !important; --ink-3: rgba(255, 255, 255, .62) !important; --ink-4: rgba(255, 255, 255, .36) !important; }
+html[data-tone-dim="grey"] { --ink-2: rgba(150, 153, 160, .9) !important; --ink-3: rgba(150, 153, 160, .7) !important; --ink-4: rgba(150, 153, 160, .42) !important; }
+html[data-tone-dim="black"] { --ink-2: rgba(0, 0, 0, .82) !important; --ink-3: rgba(0, 0, 0, .62) !important; --ink-4: rgba(0, 0, 0, .36) !important; }
+html[data-tone-rim="white"] { --card-edge: rgba(255, 255, 255, .6) !important; }
+html[data-tone-rim="grey"] { --card-edge: rgba(128, 130, 136, .8) !important; }
+html[data-tone-rim="black"] { --card-edge: rgba(0, 0, 0, .85) !important; }
+html[data-tone-line="white"] { --line: rgba(255, 255, 255, .36) !important; --line-2: rgba(255, 255, 255, .6) !important; }
+html[data-tone-line="grey"] { --line: rgba(128, 130, 136, .5) !important; --line-2: rgba(128, 130, 136, .8) !important; }
+html[data-tone-line="black"] { --line: rgba(0, 0, 0, .45) !important; --line-2: rgba(0, 0, 0, .8) !important; }
+html[data-tone-head="white"] :is(.page-title, h1, h2) { color: #ffffff; }
+html[data-tone-head="grey"] :is(.page-title, h1, h2) { color: #9699a0; }
+html[data-tone-head="black"] :is(.page-title, h1, h2) { color: #000000; }
+/* A title on one of White Black's paper cards stays in the paper's own ink. */
+html[data-style="wb"] :is(.quote-card, .stat-hero, .m-hero, .mp-clean, .f-session, .q-card, .stat-tile:first-child, .rail .rp:first-child) :is(.page-title, h1, h2) { color: var(--ink); }
+
+/* THE PRO LOOK works its frame, hairline and small-label colours out of the text colour, on <body>
+   - which silently overruled the Frames, Lines and Small text switches for everyone on Pro (the
+   switches did nothing at all). Where a switch is set, or in Liquid Glass, body takes the chosen
+   colour back from the root. */
+html[data-tone-rim][data-look="pro"] body, html[data-style="glass"][data-look="pro"] body { --card-edge: inherit; }
+html[data-tone-line][data-look="pro"] body, html[data-style="glass"][data-look="pro"] body { --line: inherit; }
+html[data-tone-dim][data-look="pro"] body, html[data-style="glass"][data-look="pro"] body { --ink-3: inherit; }
+html[data-tone-rim][data-look="pro"] .card:hover { border-color: var(--card-edge); }
+
+/* Make Yourself Sans sits its capitals ~1px above the middle of a fixed-height pill: push the text
+   down so every chip and button label reads centred. */
+.chip, .btn, [data-look] .chip, [data-look] .btn { padding-top: 2px; }
+.success-chart .hit, .radar .hit { fill: transparent; stroke: none; pointer-events: all; cursor: default; }
+/* Refresh: saves, reloads the window, and the boot sync pulls everything fresh. */
+#refresh { -webkit-app-region: no-drag; width: 24px; height: 24px; border-radius: 50%; font-size: 15px; letter-spacing: 0; color: var(--ink-3); transition: color .2s ease; }
+#refresh:hover { color: var(--ink); }
+#refresh.spin { animation: refresh-spin .7s cubic-bezier(.4, 0, .2, 1) infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
+/* A day's % over the Statistic and Dashboard charts (chart.js .hit) - js/app.js wireChartTip. */
+#chart-tip { position: fixed; z-index: 90; pointer-events: none; padding: 6px 10px; border-radius: 10px; background: var(--invert-bg); color: var(--invert-ink); font-size: 13px; font-weight: 700; letter-spacing: .02em; opacity: 0; transform: translate(-50%, calc(-100% - 12px)); transition: opacity .12s ease; white-space: nowrap; }
+#chart-tip.on { opacity: 1; }
+/* Today on the Statistic charts, as on the phone: its label in full ink and bold, a ring round its dot. */
+:is(.success-chart, .radar) .ax.now { fill: var(--ink); font-weight: 800; }
+:is(.success-chart, .radar) .today-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; animation: today-pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes today-pulse { 50% { transform: scale(1.18); opacity: .55; } }
+/* A page name lifted for reordering (app.js holdToReorder). */
+#nav button.lifting { position: relative; z-index: 3; color: var(--ink); transition: none; }
+/* The refresh arrow is drawn, not the "↻" glyph: the glyph rode ~2 px above the title and the
+   PRO / FREE badge (measured, 2026-10-24). A 20 px box centred on the bar's line, like the badge,
+   with the icon dead centre - so it also turns about its true middle. */
+#refresh { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; font-size: 0; }
+#refresh svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* WHAT YOU TYPE IS WHITE (2026-11-15). Typed text in a field, note or page line took the style's
+   soft ink (grey-ish in Gray Silence, Liquid Glass, tones set to grey). On every dark ground it is
+   pure white now; White Elegance and light Your Style keep their dark ink, paper cards keep theirs. */
+html:is([data-style="dark"], [data-style="gray"], [data-style="red"], [data-style="wb"], [data-style="glass"], [data-style="custom"][style*="color-scheme: dark"]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, [contenteditable]:not([contenteditable="false"])):not(:is(.quote-card, .stat-hero, .m-hero, .mp-clean, .f-session, .q-card, .stat-tile:first-child, .rail .rp:first-child) *) { color: #ffffff; -webkit-text-fill-color: #ffffff; caret-color: #ffffff; }
+
+.s-bar { min-width: 0; padding-left: 0; padding-right: 0; } .s-bars { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .s-bar .cap { max-width: 100%; }
+/* Hover any point of the Midas / Goals charts: a soft column, a dot on the line, the value in #chart-tip (app.js wireChartTip). */
+svg g.hit rect { fill: transparent; stroke: none; pointer-events: all; }
+svg g.hit .hit-dot { fill: var(--ink, #fff); opacity: 0; pointer-events: none; transition: opacity .1s; }
+svg g.hit:hover rect { fill: color-mix(in srgb, currentColor 7%, transparent); }
+svg g.hit:hover .hit-dot { opacity: 1; }
+/* The task timer with a set length (js/tasktimer.js): the ring, the big time, the presets. */
+.tt-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 6px 0 2px; }
+.tt-name { font-size: 15px; font-weight: 700; color: var(--ink-3); letter-spacing: .02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-ring { position: relative; width: 280px; height: 280px; }
+.tt-ring canvas { width: 100%; height: 100%; }
+.tt-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.tt-mid b { font-size: 44px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.tt-mid span { font-size: 10.5px; font-weight: 700; letter-spacing: .18em; color: var(--ink-3); }
+.tt-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tt-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font-size: 13.5px; font-weight: 600; }
+.tt-chip:hover { border-color: var(--ink-3); }
+.tt-chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tt-wrap .actions { width: 100%; }

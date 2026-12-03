@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' media: https://europe-west1-make-yourself-d767e.cloudfunctions.net https://*.googleapis.com https://*.firebaseio.com https://firebase.googleapis.com wss://*.firebaseio.com; img-src 'self' data: blob: media: https:; media-src 'self' blob: media:; frame-src https://maps.google.com https://www.google.com; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'">
+  <title>Make Yourself</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/evolution.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/reader.css">
+</head>
+<body>
+  <div id="titlebar"><div class="mark"></div>Make Yourself<button id="refresh" title="Refresh the app and sync (F5)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button class="pill" id="focus-pill"><span class="dot"></span><span class="t">Focus</span><span class="tm">00:00:00</span></button><button class="pill" id="task-pill" title="Open Tasks"><span class="dot"></span><span class="t"></span><span class="tm"></span></button></div>
+  <main id="pager"><div id="track"></div></main>
+  <nav id="nav"><div class="items"><div class="bar"></div></div></nav>
+  <section id="focus-layer"></section>
+  <div id="sheet-layer"><div class="scrim"></div><div class="sheet"></div></div>
+  <div id="toast"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

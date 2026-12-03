@@ -1,0 +1,1 @@
+es.json is made from FreeDict (https://freedict.org), entries filtered and a few added. Licence: CC BY-SA 3.0 (WikDict, from Wiktionary via DBnary).
