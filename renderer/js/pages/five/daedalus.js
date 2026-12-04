@@ -577,6 +577,7 @@ function renderEditor() {
       <div class="ip-top ${cover ? 'on-cover' : ''}">
         <button class="ip-pill" data-act="back">Back</button>
         ${up ? `<button class="ip-pill ip-up" data-act="up" title="The page this one is inside"><i></i><span>${esc(up.title || 'Untitled')}</span></button>` : ''}
+        <div class="ip-strip"></div>
         <span class="ip-gap"></span>
         <div class="ip-show" title="What stands beside the page"><button class="${sideStats() ? 'on' : ''}" data-side="ideaSideStats">STATS</button><button class="${sideGraph() ? 'on' : ''}" data-side="ideaSideGraph">GRAPH</button></div>
         <button class="ip-pill ip-ic ${p.pinned ? 'pinned' : ''}" data-act="pin" title="${p.pinned ? 'Unpin' : 'Pin'} this page">${ICON.pin}</button>
@@ -594,7 +595,6 @@ function renderEditor() {
       </div>
       <div class="ip-dock">
         <button class="ip-linkchip" data-graph hidden></button>
-        <div class="ip-strip"></div>
         <div class="ip-bar">
         </div>
       </div>

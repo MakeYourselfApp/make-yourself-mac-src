@@ -1382,3 +1382,10 @@ html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webki
 .j-fade.top { display: block; height: 150px; background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), color-mix(in srgb, var(--bg) 30%, transparent) 40%, color-mix(in srgb, var(--bg) 10%, transparent) 72%, transparent); }
 .five:has(> .five-body[data-tab="aurelius"]) > .five-head { width: fit-content; max-width: 100%; padding: 8px 22px; margin-bottom: 8px; border: 1px solid var(--line-2); border-radius: 24px; text-shadow: none;
   background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+
+/* 2026-12-04: the pinned pages stand in the top row between Back and the page buttons - black frosted
+   capsules, no grey slab at the foot of the page. */
+.ip-top .ip-strip { flex: 1 1 0; min-width: 0; height: 44px; align-items: center; padding: 0 14px; border: 0; }
+.ip-top .ip-strip.on + .ip-gap { display: none; }
+.ip-top .ip-chip { height: 36px; background: rgba(0, 0, 0, .55); color: #fff; border-color: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.ip-top .ip-chip.on { border-color: rgba(255, 255, 255, .7); }

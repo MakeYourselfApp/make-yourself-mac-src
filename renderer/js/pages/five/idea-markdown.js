@@ -323,11 +323,11 @@ export function parseNotion(json) {
     let runs = [];
     for (const run of v.properties?.title || []) {
       const piece = runText(run), marks = run[1] || [];
-      const c = notionHex(marks.find(x => x[0] === 'h')?.[1]), b = marks.some(x => x[0] === 'b');
-      if (piece && (c || b)) {
+      const c = notionHex(marks.find(x => x[0] === 'h')?.[1]), b = marks.some(x => x[0] === 'b'), it = marks.some(x => x[0] === 'i');
+      if (piece && (c || b || it)) {
         const last = runs[runs.length - 1];
-        if (last && last.e === text.length && last.c === c && !!last.b === b) last.e += piece.length;
-        else runs.push({ s: text.length, e: text.length + piece.length, c, ...(b ? { b: 1 } : {}) });
+        if (last && last.e === text.length && last.c === c && !!last.b === b && !!last.i === it) last.e += piece.length;
+        else runs.push({ s: text.length, e: text.length + piece.length, c, ...(b ? { b: 1 } : {}), ...(it ? { i: 1 } : {}) });
       }
       text += piece;
     }
@@ -335,7 +335,7 @@ export function parseNotion(json) {
     const col = runs.filter(r => r.c);
     if (!colorHex && col.length && col.every(r => r.c === col[0].c) && col.reduce((n, r) => n + r.e - r.s, 0) >= text.trim().length) {
       colorHex = col[0].c;
-      runs = runs.map(r => ({ ...r, c: null })).filter(r => r.b);
+      runs = runs.map(r => ({ ...r, c: null })).filter(r => r.b || r.i);
     }
     return { text, runs, colorHex };
   };
@@ -361,7 +361,29 @@ export function parseNotion(json) {
       case 'divider': blocks.push(block(T.DIVIDER)); break;
       case 'bookmark': case 'embed': case 'video': { const url = v.properties?.link?.[0]?.[0] || v.properties?.source?.[0]?.[0] || v.format?.display_source; if (url) blocks.push(block(T.LINK, { url, text: text || url })); break; }
       case 'image': break;   // a Notion picture sits behind its login - there is nothing here to show
-      case 'column_list': case 'column': case 'table': case 'transclusion_container': kids(indent); break;
+      case 'column_list': {
+        const lanes = (v.content || []).map(col => {
+          const from = blocks.length;
+          const c = map[col]?.value?.value || map[col]?.value;
+          (c?.content || []).forEach(k => walk(map, k, 0));
+          return blocks.splice(from);
+        }).filter(l => l.length);
+        const n = lanes.length, rows = Math.max(0, ...lanes.map(l => l.length));
+        // more than four lanes, or a picture-like line, cannot stand side by side here: one after another
+        if (n < 2 || n > 4 || lanes.flat().some(b => b.type === T.DIVIDER || b.type === T.LINK)) { blocks.push(...lanes.flat()); break; }
+        for (let r = 0; r < rows; r++) for (const l of lanes) blocks.push({ ...(l[r] || block(T.TEXT)), cols: n });
+        break;
+      }
+      case 'column': case 'transclusion_container': kids(indent); break;
+      case 'table': {
+        const order = v.format?.table_block_column_order || [];
+        if (order.length < 2 || order.length > 4) { kids(indent); break; }
+        for (const k of v.content || []) {
+          const row = map[k]?.value?.value || map[k]?.value;
+          if (row) for (const key of order) blocks.push(block(T.TEXT, { text: textOf(row.properties?.[key]), cols: order.length }));
+        }
+        break;
+      }
       case 'table_row': { const cells = Object.values(v.properties || {}).map(textOf).filter(Boolean); if (cells.length) blocks.push(block(T.TEXT, { text: cells.join('   ·   '), indent: ind })); break; }
       default: put(T.TEXT); kids(indent + 1);   // text, code, page and whatever comes later
     }
