@@ -1001,9 +1001,9 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
 .dg-grid .dg-card:not(:has(.dg-cover)) .dg-body::before { content: ''; flex: none; width: 26px; height: 2px; border-radius: 2px; background: var(--ink); margin-bottom: 4px; }
 .dg-grid .dg-title { font-size: 21px; letter-spacing: -.02em; line-height: 1.14; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .dg-grid .dg-prev { -webkit-line-clamp: 4; line-height: 1.3; }
-.dg-grid .dg-card:has(.dg-cover) .dg-body { justify-content: flex-end; background: linear-gradient(transparent 30%, rgba(0, 0, 0, .86)); }
-.dg-grid .dg-card:has(.dg-cover) .dg-title { color: #fff; -webkit-line-clamp: 2; }
-.dg-grid .dg-card:has(.dg-cover) .dg-prev { flex: none; color: rgba(255, 255, 255, .72); -webkit-line-clamp: 2; }
+.dg-grid .dg-card:has(.dg-cover) .dg-body { justify-content: flex-end; background: linear-gradient(transparent 22%, rgba(0, 0, 0, .55) 55%, rgba(0, 0, 0, .94)); }
+.dg-grid .dg-card:has(.dg-cover) .dg-title { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.6); -webkit-line-clamp: 2; }
+.dg-grid .dg-card:has(.dg-cover) .dg-prev { flex: none; text-shadow: 0 1px 6px rgba(0,0,0,.8); color: rgba(255, 255, 255, .72); -webkit-line-clamp: 2; }
 .dg-grid .dg-card:has(.dg-cover) .dg-foot { color: rgba(255, 255, 255, .6); }
 .dg-grid .dg-card:has(.dg-cover.phone) .dg-body { background: none; }
 /* "Name only": the same text card without the picture or the writing - half the height, the

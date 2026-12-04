@@ -317,25 +317,38 @@ export function parseNotion(json) {
     return run[0] === '‣' ? '' : String(run[0] ?? '');
   };
   const textOf = title => (Array.isArray(title) ? title : []).map(runText).join('');
-  /** The block's own colour, or the colour most of its words are written in. */
-  const colourOf = v => {
-    const own = notionHex(v.format?.block_color);
-    if (own) return own;
-    const by = {}; let all = 0;
+  /** The words, the places written in a colour or in bold, and the colour of the whole line. */
+  const lineOf = v => {
+    let text = '';
+    let runs = [];
     for (const run of v.properties?.title || []) {
-      const len = String(run[0] ?? '').length; all += len;
-      const h = (run[1] || []).find(m => m[0] === 'h');
-      if (h && notionHex(h[1])) by[notionHex(h[1])] = (by[notionHex(h[1])] || 0) + len;
+      const piece = runText(run), marks = run[1] || [];
+      const c = notionHex(marks.find(x => x[0] === 'h')?.[1]), b = marks.some(x => x[0] === 'b');
+      if (piece && (c || b)) {
+        const last = runs[runs.length - 1];
+        if (last && last.e === text.length && last.c === c && !!last.b === b) last.e += piece.length;
+        else runs.push({ s: text.length, e: text.length + piece.length, c, ...(b ? { b: 1 } : {}) });
+      }
+      text += piece;
     }
-    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
-    return top && top[1] * 2 >= all ? top[0] : null;
+    let colorHex = notionHex(v.format?.block_color);
+    const col = runs.filter(r => r.c);
+    if (!colorHex && col.length && col.every(r => r.c === col[0].c) && col.reduce((n, r) => n + r.e - r.s, 0) >= text.trim().length) {
+      colorHex = col[0].c;
+      runs = runs.map(r => ({ ...r, c: null })).filter(r => r.b);
+    }
+    return { text, runs, colorHex };
   };
   const walk = (map, id, indent) => {
     const rec = map[id], v = rec?.value?.value || rec?.value;
     if (!v || !v.type || v.alive === false) return;   // newer Notion puts only pointers here - nothing to read
-    const text = textOf(v.properties?.title), colorHex = colourOf(v), ind = Math.min(MAX_INDENT, indent);
+    const { text, runs, colorHex } = lineOf(v), ind = Math.min(MAX_INDENT, indent);
     const kids = d => (v.content || []).forEach(k => walk(map, k, d));
-    const put = (type, extra = {}) => blocks.push(block(type, { text, colorHex, indent: ind, ...extra }));
+    const put = (type, extra = {}) => {
+      // a heading is bold already
+      const rs = type === T.HEADING ? runs.filter(r => r.c).map(({ s, e, c }) => ({ s, e, c })) : runs;
+      blocks.push(block(type, { text, colorHex, indent: ind, ...(rs.length ? { runs: rs } : {}), ...extra }));
+    };
     switch (v.type) {
       case 'header': put(T.HEADING, { headingLevel: 1, indent: 0 }); kids(indent); break;
       case 'sub_header': put(T.HEADING, { headingLevel: 2, indent: 0 }); kids(indent); break;
@@ -354,7 +367,7 @@ export function parseNotion(json) {
     }
   };
   for (const b of data?.blocks || []) walk(b.blockSubtree?.block || {}, b.blockId, 0);
-  return blocks.length ? { title: null, blocks } : null;
+  return blocks.length ? { title: data?.title || null, blocks } : null;
 }
 
 /** Does this HTML say anything Markdown-less text would lose (headings, lists, quotes)? */

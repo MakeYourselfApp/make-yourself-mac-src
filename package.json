@@ -1,7 +1,7 @@
 {
   "name": "make-yourself-desktop",
   "productName": "Make Yourself",
-  "version": "1.0.196",
+  "version": "1.0.197",
   "description": "Make Yourself for Windows",
   "author": "Make Yourself",
   "main": "main.js",
@@ -24,6 +24,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "notion-local.js",
       "build/icon.ico",
       "build/tray-*.png",
       "build/icon-*.png",

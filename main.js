@@ -537,6 +537,9 @@ ipcMain.handle('app:pick-file', async (_e, filters) => {
   return { path: r.filePaths[0], text: unseal(fs.readFileSync(r.filePaths[0])) };
 });
 // Daedalus "Paste from Notion": a real paste into the page, so its paste event can read Notion's blocks.
+ipcMain.handle('notion:blocks', (_e, multi) => {
+  try { const n = require('./notion-local'); return n.notionBlocks(multi, n.defaultDb(app.getPath('appData'))); } catch (_) { return null; }
+});
 ipcMain.on('app:paste', e => { try { e.sender.paste(); } catch (_) { /* window gone */ } });
 ipcMain.handle('app:pick-image', async () => {
   const r = await dialog.showOpenDialog(win, {

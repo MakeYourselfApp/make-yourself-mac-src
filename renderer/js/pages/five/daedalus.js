@@ -1386,10 +1386,11 @@ function wireBlock(el) {
       if (own) { e.preventDefault(); pasteBlocks(own, id); return; }
       const plain =e.clipboardData?.getData('text/plain') || '', html = e.clipboardData?.getData('text/html') || '';
       const notion = e.clipboardData?.getData(NOTION_TYPE) || '';
+      const multi = e.clipboardData?.getData(NOTION_MULTI) || '';
       // one plain line goes in as typed text - unless Notion says it has a colour or a shape
-      if (!/\n/.test(plain.trim()) && !/"(block_color|h)"|\["h",/.test(notion)) return setTimeout(() => be.oninput(), 0);
+      if (!multi && !/\n/.test(plain.trim()) && !/"(block_color|h)"|\["h",/.test(notion)) return setTimeout(() => be.oninput(), 0);
       e.preventDefault();
-      pasteDoc(plain, html, id, notion);
+      withNotion(notion, multi).then(n => pasteDoc(plain, html, id, n));
     });
   }
   const check = el.querySelector('[data-check]');
@@ -2275,6 +2276,13 @@ async function copyText(text, ok, empty) {
   try { await navigator.clipboard.writeText(text); toast(ok); } catch (_) { toast('Could not copy'); }
 }
 
+const NOTION_MULTI = 'text/_notion-multi-text-production';
+/** Notion's blocks with their colours: from the clipboard if it has them, else from Notion's own local copy. */
+async function withNotion(notion, multi) {
+  if (notion || !multi) return notion;
+  try { return (await window.desktop?.notionBlocks?.(multi)) || ''; } catch (_) { return ''; }
+}
+
 /** What the clipboard holds, as blocks. Markdown first (it is what Notion writes); HTML when the
  *  text carries no Markdown but the HTML has headings or lists the plain words would lose. */
 function readDoc(plain, html, takeTitle, notion = '') {
@@ -2312,13 +2320,13 @@ async function pasteNotion() {
       const on = e => {
         clearTimeout(t); document.removeEventListener('paste', on, true);
         e.preventDefault(); e.stopPropagation();
-        done({ text: e.clipboardData.getData('text/plain'), html: e.clipboardData.getData('text/html'), notion: e.clipboardData.getData(NOTION_TYPE) });
+        done({ multi: e.clipboardData.getData(NOTION_MULTI), text: e.clipboardData.getData('text/plain'), html: e.clipboardData.getData('text/html'), notion: e.clipboardData.getData(NOTION_TYPE) });
       };
       document.addEventListener('paste', on, true);
       edRoot.querySelector('.ip-title').focus();
       window.desktop.paste();
     });
-    if (got && (got.text.trim() || got.html.trim() || got.notion)) return pasteGot(got.text, got.html, got.notion);
+    if (got && (got.text.trim() || got.html.trim() || got.notion)) return pasteGot(got.text, got.html, await withNotion(got.notion, got.multi));
   }
   let text = '', html = '';
   try {

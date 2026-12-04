@@ -99,8 +99,8 @@ export default {
         <div class="dash-left">
           <div class="dash-hero" data-rise>
             <button class="btn focus-btn" data-act="focus">FOCUS</button>
-            <button class="friends-corner" data-act="friends"><span class="eyebrow">FRIENDS  ›</span><b data-friends-line>${esc(friendsOn() ? '…' : 'Add a friend')}</b></button>
             <button class="friends-corner goals-corner" data-act="goals"><span class="eyebrow">GOALS  ›</span><b data-goals-line>${esc(cornerGoalLine())}</b></button>
+            <button class="friends-corner" data-act="friends"><span class="eyebrow">FRIENDS  ›</span><b data-friends-line>${esc(friendsOn() ? '…' : 'Add a friend')}</b></button>
             <div class="streak" data-hero>${streak}</div>
             <div class="streak-title">${esc(title)}</div>
             ${streak === 0 ? `<div class="streak-sub">${esc(currentLanguage() === 'pl' ? (s.prefs.streakVariant === 'woman' ? '(Jesteś ugotowana!)' : '(Jesteś ugotowany!)') : t('dash_cooked', '(U are cooked!)'))}</div>` : ''}

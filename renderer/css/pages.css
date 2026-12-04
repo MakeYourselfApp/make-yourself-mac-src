@@ -1608,8 +1608,8 @@ button.b-meta:hover { color: var(--ink); text-decoration: underline; text-underl
 
 .fr-topadd { border-top: 0; border-bottom: 1px solid var(--line, #3a3a3a); padding: 10px 0 12px; margin: 8px 0 0; }
 
-/* Goals corner sits under the Friends corner; the Goals sheet reuses the Friends sheet styles. */
-.goals-corner { top: 92px; }
+/* Goals sits top-left, Friends under FOCUS on the right; the Goals sheet reuses the Friends sheet styles. */
+.goals-corner { top: 0; right: auto; left: 0; align-items: flex-start; text-align: left; }
 .goals-list { max-height: 46vh; overflow-y: auto; }
 .goals-wrap .fr-input { text-transform: none; letter-spacing: 0; font-size: 15px; margin-top: 0; }
 

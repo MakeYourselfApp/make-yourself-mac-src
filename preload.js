@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('desktop', {
   pickBookFile: () => ipcRenderer.invoke('book:pick-file'),
   pickImage: () => ipcRenderer.invoke('app:pick-image'),
   paste: () => ipcRenderer.send('app:paste'),
+  notionBlocks: multi => ipcRenderer.invoke('notion:blocks', multi),
   pickMedia: () => ipcRenderer.invoke('app:pick-media'),
   deviceId: () => ipcRenderer.invoke('device:id'),
   helloAvailable: () => ipcRenderer.invoke('hello:available'),
