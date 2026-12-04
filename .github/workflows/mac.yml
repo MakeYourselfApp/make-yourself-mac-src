@@ -1,0 +1,23 @@
+# The MacBook version: GitHub builds the DMG on its own Mac (a Windows PC cannot make one).
+# Run it by hand: GitHub > Actions > "Mac build" > Run workflow. The DMGs (Apple chip + Intel)
+# appear under the run as an artifact. Not signed with an Apple Developer ID yet, so the first
+# start on a Mac needs right-click > Open (or System Settings > Privacy & Security > Open Anyway).
+name: Mac build
+on:
+  workflow_dispatch:
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx electron-builder --mac dmg --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MakeYourself-mac
+          path: dist/*.dmg
