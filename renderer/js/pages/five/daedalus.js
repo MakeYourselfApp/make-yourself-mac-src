@@ -2296,6 +2296,14 @@ function pasteDoc(plain, html, afterId = null, notion = '') {
   const p = current();
   const doc = readDoc(plain, html, !(p.title || '').trim() && !afterId, notion);
   if (!doc.blocks.length && !doc.title) { toast("Couldn't read that as a page"); return 0; }
+  // Notion's pages inside the page become real sub-pages of this one
+  if (doc.pages?.length) {
+    const ids = new Map(doc.pages.map(x => [x.key, crypto.randomUUID()]));
+    const link = list => list.map(b => (b.type === T.PAGE && ids.has(b.url) ? { ...b, url: ids.get(b.url) } : b));
+    const made = doc.pages.map(x => newPage({ id: ids.get(x.key), title: x.title, parentId: ids.get(x.parentKey) || p.id, blocks: link(x.blocks) }));
+    doc.blocks = link(doc.blocks);
+    update(x => { x.ideas.push(...made); }, { silent: true });
+  }
   edit(pp => {
     if (doc.title) pp.title = doc.title;
     const empty = b => b && b.type === T.TEXT && !(b.text || '').trim() && !b.mediaUri && !b.url;
@@ -2306,6 +2314,7 @@ function pasteDoc(plain, html, afterId = null, notion = '') {
   const last = doc.blocks[doc.blocks.length - 1];
   renderEditor();
   if (last && TEXTUAL.includes(last.type)) focusBlock(last.id, 'end');
+  if (doc.skipped?.length) toast(`Open in Notion once, then paste again: ${doc.skipped.join(', ')}`);
   return doc.blocks.length;
 }
 

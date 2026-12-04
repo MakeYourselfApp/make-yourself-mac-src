@@ -309,7 +309,8 @@ const notionHex = name => NOTION_COLOR[String(name || '').replace(/_background$/
 export function parseNotion(json) {
   let data;
   try { data = JSON.parse(json); } catch (_) { return null; }
-  const blocks = [];
+  const blocks = [], pages = [];
+  let parentKey = null;
   const runText = run => {
     const marks = run[1] || [];
     const eq = marks.find(m => m[0] === 'e'); if (eq) return String(eq[1] || '');
@@ -321,8 +322,14 @@ export function parseNotion(json) {
   const lineOf = v => {
     let text = '';
     let runs = [];
-    for (const run of v.properties?.title || []) {
-      const piece = runText(run), marks = run[1] || [];
+    const title = v.properties?.title || [];
+    const href = run => run?.[1]?.find(m => m[0] === 'a')?.[1];
+    for (let k = 0; k < title.length; k++) {
+      const run = title[k], marks = run[1] || [];
+      let piece = runText(run);
+      // a link keeps its address, written after the last of its words
+      const url = href(run);
+      if (/^https?:/.test(url || '') && href(title[k + 1]) !== url && !url.includes(piece.trim() || url)) piece += ` (${url})`;
       const c = notionHex(marks.find(x => x[0] === 'h')?.[1]), b = marks.some(x => x[0] === 'b'), it = marks.some(x => x[0] === 'i');
       if (piece && (c || b || it)) {
         const last = runs[runs.length - 1];
@@ -360,7 +367,16 @@ export function parseNotion(json) {
       case 'callout': put(T.CALLOUT, { indent: 0 }); kids(indent + 1); break;
       case 'divider': blocks.push(block(T.DIVIDER)); break;
       case 'bookmark': case 'embed': case 'video': { const url = v.properties?.link?.[0]?.[0] || v.properties?.source?.[0]?.[0] || v.format?.display_source; if (url) blocks.push(block(T.LINK, { url, text: text || url })); break; }
-      case 'image': break;   // a Notion picture sits behind its login - there is nothing here to show
+      // an uploaded picture sits behind Notion's login: its place is kept; one from the web comes whole
+      case 'image': { const src = v.properties?.source?.[0]?.[0] || ''; blocks.push(block(T.IMAGE, { mediaUri: /^https:\/\/(?!([^/]*\.)?(notion|amazonaws))/.test(src) ? src : null })); break; }
+      case 'page': {
+        if (!v.content?.length) { put(T.TEXT); break; }
+        const from = blocks.length, outer = parentKey;
+        parentKey = id; kids(0); parentKey = outer;
+        pages.push({ key: id, parentKey: outer, title: text.trim() || 'Untitled', blocks: blocks.splice(from) });
+        blocks.push(block(T.PAGE, { url: id, text: text.trim() || 'Untitled' }));
+        break;
+      }
       case 'column_list': {
         const lanes = (v.content || []).map(col => {
           const from = blocks.length;
@@ -370,7 +386,7 @@ export function parseNotion(json) {
         }).filter(l => l.length);
         const n = lanes.length, rows = Math.max(0, ...lanes.map(l => l.length));
         // more than four lanes, or a picture-like line, cannot stand side by side here: one after another
-        if (n < 2 || n > 4 || lanes.flat().some(b => b.type === T.DIVIDER || b.type === T.LINK)) { blocks.push(...lanes.flat()); break; }
+        if (n < 2 || n > 4 || lanes.flat().some(b => [T.DIVIDER, T.LINK, T.IMAGE, T.PAGE].includes(b.type))) { blocks.push(...lanes.flat()); break; }
         for (let r = 0; r < rows; r++) for (const l of lanes) blocks.push({ ...(l[r] || block(T.TEXT)), cols: n });
         break;
       }
@@ -389,7 +405,7 @@ export function parseNotion(json) {
     }
   };
   for (const b of data?.blocks || []) walk(b.blockSubtree?.block || {}, b.blockId, 0);
-  return blocks.length ? { title: data?.title || null, blocks } : null;
+  return blocks.length ? { title: data?.title || null, blocks, pages, skipped: data?.skipped || [] } : null;
 }
 
 /** Does this HTML say anything Markdown-less text would lose (headings, lists, quotes)? */

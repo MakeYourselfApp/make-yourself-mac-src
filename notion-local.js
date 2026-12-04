@@ -22,21 +22,25 @@ function notionBlocks(multi, dbPath) {
       title = (first.properties?.title || []).map(run => run[0]).join('').trim();
       tops = first.content;
     }
-    const map = {};
-    let missing = 0, count = 0;
+    const map = {}, skipped = [];
+    let count = 0;
+    // reads a block and everything under it; false when part of it is not in Notion's local copy
     const walk = id => {
-      if (map[id] || count > 5000) return;
+      if (map[id] || count > 20000) return !!map[id];
       const v = read(id);
-      if (!v) { missing++; return; }
+      if (!v) return false;
       map[id] = { value: v }; count++;
-      // a page inside the page stays one line; its insides are not part of this copy
-      if (v.type !== 'page') (v.content || []).forEach(walk);
-      else delete v.content;
+      if (v.type !== 'page') return (v.content || []).map(walk).every(Boolean);
+      // a page inside the page comes along whole - or, never opened in Notion here, as its title only
+      if (v.alive && !(v.content || []).map(walk).every(Boolean)) {
+        skipped.push((v.properties?.title || []).map(run => run[0]).join('').trim() || 'Untitled');
+        v.content = [];
+      }
+      return true;
     };
-    tops.forEach(walk);
     // half a page would be worse than the plain Markdown, which is always whole
-    if (!count || missing) return null;
-    return JSON.stringify({ title, blocks: tops.map(id => ({ blockId: id, blockSubtree: { block: map } })) });
+    if (!tops.map(walk).every(Boolean) || !count) return null;
+    return JSON.stringify({ title, skipped, blocks: tops.map(id => ({ blockId: id, blockSubtree: { block: map } })) });
   } finally { db.close(); }
 }
 
