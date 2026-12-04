@@ -271,7 +271,9 @@ export const ideasAdapter = {
     // Put this laptop's own blocks (media, page links) back after the block that stood before them.
     const merged = [...incoming];
     old.forEach((b, k) => {
-      if (!laptopOnly(b)) return;
+      // Phones up to 1.0.31 drop page rows when they read a page and send it back with the same
+      // edit time (2026-12-04): no edit, so the row was not removed by anyone - it stays.
+      if (!laptopOnly(b) && !(b.type === T.PAGE && x.updatedAt === v.updatedAt)) return;
       const prevId = old.slice(0, k).reverse().find(o => merged.some(m => m.id === o.id))?.id;
       const at = prevId ? merged.findIndex(m => m.id === prevId) + 1 : 0;
       const alreadyPlaced = merged.some(m => m.id === b.id);

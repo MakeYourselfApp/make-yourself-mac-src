@@ -599,3 +599,6 @@ svg g.hit:hover .hit-dot { opacity: 1; }
 
 /* 2026-12-04: coloured words inside a line were painted white by the dark-input fill above. */
 [contenteditable] span[data-c] { -webkit-text-fill-color: currentColor; }
+
+.habit-stats .hs-hero { display: flex; align-items: center; gap: 18px; margin: 4px 0; }
+.habit-stats .nc { margin-top: 14px; }

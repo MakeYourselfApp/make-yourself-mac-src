@@ -132,7 +132,7 @@ export function openFriends() {
       // Free: one note an hour in all; Pro: one an hour per friend (2026-12-03, same as the phone).
       const FREE_KEY = 'friends_free_last_send', HOUR = 3600000;
       const freeWait = () => Math.max(1, Math.ceil((HOUR - (Date.now() - (+localStorage.getItem(FREE_KEY) || 0))) / 60000));
-      const sendNote = async (to, title) => {
+      const sendNote = async (to, title, answered) => {
         const pro = isPro();
         const text = await promptSheet(title, { value: '', placeholder: tf('Up to 80 characters'), ok: 'Send', body: pro ? 'One note per hour per friend.' : 'Free: one note an hour. Pro: one an hour to each friend.' });
         if (text && text.trim()) {
@@ -141,6 +141,8 @@ export function openFriends() {
             await callFriends({ action: 'send', to, text: text.trim().slice(0, 80) });
             if (!pro) localStorage.setItem(FREE_KEY, String(Date.now()));
             toast('Sent');
+            // an answered note has done its job: it leaves the list
+            if (answered) await callFriends({ action: 'dismiss', id: answered }).catch(() => {});
           } catch (e) {
             const m = String(e && e.message);
             toast(/free_limit|Free: one note/i.test(m) ? tf('Next note in %d min. Pro sends one to each friend every hour.', freeWait())
@@ -149,7 +151,7 @@ export function openFriends() {
         }
         again();
       };
-      qa('[data-reply]').forEach(b => b.onclick = () => sendNote(b.dataset.reply, tf('Reply to %s', b.dataset.who)));
+      qa('[data-reply]').forEach(b => b.onclick = () => sendNote(b.dataset.reply, tf('Reply to %s', b.dataset.who), b.closest('.fr-card').querySelector('[data-clear]')?.dataset.clear));
       qa('[data-note]').forEach(b => b.onclick = () => sendNote(b.dataset.note, tf('Note to %s', b.dataset.who || tf('your friend'))));
       qa('[data-nick]').forEach(b => b.onclick = async () => {
         const f = rows.find(x => x.uid === b.dataset.nick) || {};
