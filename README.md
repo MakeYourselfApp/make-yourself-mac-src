@@ -1,4 +1,13 @@
-# Make Yourself for Mac
+# Make Yourself for Mac - BETA
+
+> ## ⚠️ BETA. NOT AN OFFICIAL RELEASE.
+> This Mac version is **still being tested**. It is **not** the official, finished Make Yourself.
+> It can have bugs, can crash, and can lose or mix up data. **Do not rely on it for anything
+> important** and keep a copy of your data elsewhere. It is **not signed or notarized by Apple**, so
+> macOS will warn you the first time (see "Opening it on a Mac" below). Use it at your own risk.
+> The official apps are the Android app on Google Play and the Windows app on makeyourself.app.
+> Found a problem? Open an issue on this repository.
+
 
 The MacBook version of the Make Yourself laptop app. It has the same Electron source as the
 Windows app (`make-yourself-windows-src`), but it is kept in its own repository so the two

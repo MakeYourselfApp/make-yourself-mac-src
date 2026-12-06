@@ -149,7 +149,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
   const ro = new ResizeObserver(size); ro.observe(canvas);
   const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; }); io.observe(canvas);
 
-  let yaw = 0.4, pitch = -0.28, scale = 1, userScale = 1, heat = 1, hover = null, drag = null, moved = false, spin = 1;
+  let yaw = 0.4, pitch = -0.28, scale = 1, userScale = 1, heat = 1, hover = null, mouse = null, drag = null, moved = false, spin = 1;
   const born = performance.now();
   if (!motionOn()) { for (let i = 0; i < 400; i++) step(g, 1, 0); heat = 0; }
 
@@ -178,10 +178,11 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
       pitch = Math.max(-1.3, Math.min(1.3, drag.pitch + (e.clientY - drag.y) * 0.006));
       return;
     }
+    { const b = canvas.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; }
     const n = pick(e);
     if (n !== hover) { hover = n; onHover?.(n); canvas.style.cursor = n || mini ? 'pointer' : 'grab'; }
   };
-  canvas.onpointerleave = () => { if (!drag && hover) { hover = null; onHover?.(null); } };
+  canvas.onpointerleave = () => { mouse = null; if (!drag && hover) { hover = null; onHover?.(null); } };
   if (!mini) {
     canvas.onpointerdown = e => {
       if (e.button !== 0) return;
@@ -277,7 +278,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
       if (n.id === focus) { ctx.globalAlpha = on ? 0.6 : 0.1; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 5, 0, 6.2832); ctx.stroke(); }
       // names: the lit ones always; the others when they are at the front and there is room
       const mine = mini && focus && (n.id === focus || [...n.near].some(x => x.id === focus));
-      const la = lit ? (on ? 1 : 0) : mini ? (mine && W > 240 ? 0.85 : 0) : Math.max(0, (dp - 0.42) * 2.2) * (n.deg ? 0.9 : 0.45) * Math.min(1, n.s / 0.8);
+      const la = lit ? (on ? 1 : 0) : mini ? (mine && W > 240 ? 0.85 : 0) : (mouse ? Math.max(0, Math.min(1, (170 - Math.hypot(n.sx - mouse.x, n.sy - mouse.y)) / 80)) : 0);   // names only near the cursor
       if (la > 0.04 && pop === 1) {
         ctx.font = `${me ? 700 : 500} ${me ? (mini ? 14 : 26) : (mini ? 12.5 : 19)}px ${font}`;
         ctx.globalAlpha = Math.min(1, la);

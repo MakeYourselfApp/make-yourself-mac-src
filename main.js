@@ -305,10 +305,11 @@ function createIsland() {
     frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
     resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: true, show: false, focusable: false, title: 'Make Yourself Island',
+    ...(process.platform === 'darwin' ? { type: 'panel', enableLargerThanScreen: true, roundedCorners: false } : {}),   // Mac: a panel floats over every app without taking focus
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
   });
   island.setAlwaysOnTop(true, 'screen-saver');
-  island.setVisibleOnAllWorkspaces(true);
+  island.setVisibleOnAllWorkspaces(true, process.platform === 'darwin' ? { visibleOnFullScreen: true, skipTransformProcessType: true } : undefined);
   // NO { forward: true }. On Windows forwarding installs a system-wide low-level mouse hook on
   // this process's main thread: every move of the pointer, in every program, waits for this
   // thread - so a screen capture or anything else that held it froze the pointer and dropped its
