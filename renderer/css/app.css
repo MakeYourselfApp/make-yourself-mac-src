@@ -602,3 +602,7 @@ svg g.hit:hover .hit-dot { opacity: 1; }
 
 .habit-stats .hs-hero { display: flex; align-items: center; gap: 18px; margin: 4px 0; }
 .habit-stats .nc { margin-top: 14px; }
+
+#updBusy { position: fixed; left: 16px; bottom: 14px; z-index: 9999; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--fill-2, #222); color: var(--ink, #fff); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
+#updBusy i { width: 8px; height: 8px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 8px #ff2a2a; animation: updPulse 1s ease-in-out infinite; }
+@keyframes updPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.7); } }

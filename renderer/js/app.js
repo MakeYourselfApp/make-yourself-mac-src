@@ -141,7 +141,12 @@ async function boot() {
     window.desktop.on('resume', () => { renderPage(PAGES[current], false); playIntro(); });
     // A new version has been downloaded in the background (main.js initUpdates). It installs by
     // itself when the app quits; this only offers to do it now.
-    window.desktop.on('update-ready', v => toastAction(`Version ${v} is ready - click to restart`, () => window.desktop.installUpdate(), 12000));
+    window.desktop.on('update-busy', on => {
+      let el = document.getElementById('updBusy');
+      if (on && !el) { el = document.createElement('div'); el.id = 'updBusy'; el.innerHTML = '<i></i>Updating'; document.body.appendChild(el); }
+      else if (!on && el) el.remove();
+    });
+    window.desktop.on('update-ready', v => { document.getElementById('updBusy')?.remove(); toastAction(`Version ${v} is ready - click to restart`, () => window.desktop.installUpdate(), 12000); });
   }
   document.body.style.opacity = 1;
   startAutoBackup();

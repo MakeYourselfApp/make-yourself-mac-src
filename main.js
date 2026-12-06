@@ -1299,12 +1299,14 @@ function initUpdates() {
   updater.autoDownload = true;
   updater.autoInstallOnAppQuit = true;
   updater.logger = null;
+  updater.on('update-available', () => { if (win) win.webContents.send('update-busy', true); });
+  updater.on('update-not-available', () => { if (win) win.webContents.send('update-busy', false); });
   updater.on('update-downloaded', info => {
     updateReady = info.version;
     refreshTrayMenu();
     if (win) win.webContents.send('update-ready', info.version);
   });
-  updater.on('error', e => console.warn('update check failed:', e && e.message));
+  updater.on('error', e => { if (win) win.webContents.send('update-busy', false); console.warn('update check failed:', e && e.message); });
   const check = () => updater.checkForUpdates().catch(() => { /* offline - next round */ });
   setTimeout(check, 20000); // not in the way of start-up
   setInterval(check, 6 * 3600e3);

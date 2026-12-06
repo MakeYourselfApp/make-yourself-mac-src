@@ -90,7 +90,7 @@ contextBridge.exposeInMainWorld('desktop', {
     }
   },
   on: (channel, fn) => {
-    if (!['navigate', 'quick-capture', 'resume', 'blocked', 'update-ready'].includes(channel)) return;
+    if (!['navigate', 'quick-capture', 'resume', 'blocked', 'update-ready', 'update-busy'].includes(channel)) return;
     ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   }
 });
