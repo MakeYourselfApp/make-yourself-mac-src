@@ -7,7 +7,7 @@ export {
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, deleteUser
 } from 'firebase/auth';
 export {
-  initializeFirestore, doc, collection, onSnapshot, runTransaction, setDoc, deleteDoc, getDoc, getDocs, writeBatch
+  initializeFirestore, doc, collection, query, where, onSnapshot, runTransaction, setDoc, deleteDoc, getDoc, getDocs, writeBatch
 } from 'firebase/firestore';
 export { getFunctions, httpsCallable } from 'firebase/functions';
 export { getStorage, ref as storageRef, listAll, deleteObject, uploadBytes } from 'firebase/storage';

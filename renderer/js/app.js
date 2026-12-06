@@ -28,6 +28,7 @@ import { startProfileSync } from './profilesync.js';
 import { startSettingsSync } from './settingsync.js';
 import { startTimerSync } from './timersync.js';
 import { startFriends } from './friends.js';
+import { startSharing } from './sharing.js';
 import { startComeback } from './comeback.js';
 import { startProRecap } from './pro-recap.js';
 import { startQuiet } from './quiet.js';
@@ -154,6 +155,7 @@ async function boot() {
   try { startProfileSync(); } catch (e) { console.error('profile sync did not start', e); }
   try { startSettingsSync(); } catch (e) { console.error('settings sync did not start', e); }
   try { startFriends(); } catch (e) { console.error('friends did not start', e); }
+  try { startSharing(); } catch (e) { console.error('sharing did not start', e); }
   try { startComeback(); } catch (e) { console.error('comeback did not start', e); }
   try { startProRecap(); } catch (e) { console.error('pro recap did not start', e); }
   try { startTimerSync(); } catch (e) { console.error('timer sync did not start', e); }

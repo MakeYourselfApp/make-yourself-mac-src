@@ -15,6 +15,8 @@ import { openGraph, mountGraph, graphStats } from './graph.js';
 import { play } from '../../sound.js';
 import { spin, popIn } from '../../motion.js';
 import { tombstone, untombstone } from '../../sync.js';
+import { onSharedApplied, myRole, joinPresence, leavePresence, presenceCaret, presenceTyping, peopleHere, onPresence } from '../../sharing.js';
+import { openShareSheet } from '../../sharesheet.js';
 import { openScreen } from '../../screen.js';
 import { requirePro, FREE, isPro } from '../../pro.js';
 import { Wave, analyserFor, analyserForStream } from '../../wave.js';
@@ -73,6 +75,7 @@ function edit(fn, { redraw = false } = {}) {
     fn(p);
     p.updatedAt = Date.now();
   }, { silent: true });
+  if (current()?.shared) presenceTyping();
   if (redraw) drawBlocks();
   updateEyebrow();
   refreshSide();
@@ -522,6 +525,7 @@ function openPage(id, { back = false, beside = false, closed = null } = {}) {
       const p = current();
       if (p && isEmpty(p)) update(x => { x.ideas = x.ideas.filter(i => i.id !== p.id); }, { silent: true });
       trail = [];
+      leavePresence();
       edRoot = null; closeScreen = null; openId = null; window.__pageZoom = null; picked = []; paintPicked();
       pageBall?.graph.stop(); pageBall = null; clearTimeout(sideTimer);
       update(x => { x.prefs.daedalusView = 'grid'; }, { silent: true });
@@ -600,6 +604,17 @@ function renderEditor() {
       </div>
     </div>`;
   const title = ed.querySelector('.ip-title');
+  if (p.shared) {
+    const chip = document.createElement('button');
+    chip.className = 'ip-pill ip-shared'; chip.textContent = myRole(p) === 'view' ? 'Shared · view only' : 'Shared · live';
+    chip.onclick = () => openShareSheet(p.id);
+    ed.querySelector('.ip-gap')?.before(chip);
+    const live = document.createElement('div'); live.className = 'ip-live'; live.hidden = true;
+    chip.after(live);
+    joinPresence(p.id);
+    if (myRole(p) === 'view') { ed.querySelector('.ip').classList.add('ip-readonly'); title.readOnly = true; }
+  }
+  if (!p.shared) leavePresence();
   const fit = () => { title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; };
   requestAnimationFrame(fit);
   title.oninput = () => {
@@ -820,6 +835,7 @@ function drawBlocks() {
   paintPicked();
   renderToc();
   if (pendingFocus) { const f = pendingFocus; pendingFocus = null; focusBlock(f.id, f.at); }
+  paintPresence();
 }
 
 /**
@@ -2237,6 +2253,7 @@ function pageMenu(e) {
     <button class="dp-row" data-p="pin">${p.pinned ? 'Unpin' : 'Pin to top'}</button>
     <button class="dp-row" data-p="cover">${p.coverUri ? 'Change cover' : 'Add cover'}</button>
     ${p.coverUri ? '<button class="dp-row" data-p="nocover">Remove cover</button>' : ''}
+    <button class="dp-row" data-p="share">${p.shared ? 'Shared · manage' : 'Share with a friend'}</button>
     <button class="dp-row" data-p="dup">Duplicate page</button>
     <button class="dp-row" data-p="tpl">${p.blocks.some(b => (b.text || '').trim()) ? 'Add a template section' : 'Start from a template'}</button>
     ${ticked ? '<button class="dp-row" data-p="reset">Reset all to-dos</button>' : ''}
@@ -2252,6 +2269,7 @@ function pageMenu(e) {
     on('pin', () => edRoot.querySelector('[data-act="pin"]')?.click());
     on('cover', () => coverMenu());
     on('nocover', () => { edit(pp => { pp.coverUri = null; }); renderEditor(); });
+    on('share', () => openShareSheet(p.id));
     on('dup', () => {
       const copy = duplicatePage(p);
       if (copy) { toast('Page duplicated'); openPage(copy.id); }
@@ -2792,6 +2810,60 @@ function wireVoiceBlock(a) {
     seek(e); wave.onpointermove = seek; wave.onpointerup = () => { wave.onpointermove = null; };
   };
 }
+
+// ================================================================== shared pages: live
+/** A friend's change arrived in the open page: show it now, even while the caret is in another line. */
+function liveRefresh(id) {
+  const p = current();
+  if (!edRoot || !p || p.id !== id) { if (root) renderGrid(); return; }
+  const t = edRoot.querySelector('.d-title');
+  if (t && document.activeElement !== t && t.value !== p.title) t.value = p.title;
+  const wrap = edRoot.querySelector('.d-blocks');
+  if (!wrap) return;
+  const fe = document.activeElement?.closest?.('.d-blocks .blk');
+  if (!fe) { renderEditor(); return; }
+  const fid = fe.dataset.id, be = fe.querySelector('.be');
+  const sel = getSelection();
+  let at = 0;
+  if (be && sel.rangeCount && be.contains(sel.anchorNode)) { const r = document.createRange(); r.selectNodeContents(be); r.setEnd(sel.anchorNode, sel.anchorOffset); at = r.toString().length; }
+  const ids = [...wrap.querySelectorAll('.blk')].map(e => e.dataset.id).join();
+  if (ids === p.blocks.map(b => b.id).join()) {
+    // same lines: replace only the ones that changed, never the one being typed in
+    p.blocks.forEach((b, i) => {
+      if (b.id === fid) return;
+      const old = wrap.querySelector(`.blk[data-id="${b.id}"]`);
+      const tpl = document.createElement('template'); tpl.innerHTML = blockHtml(b, i, p.blocks).trim();
+      const nu = tpl.content.firstElementChild;
+      if (old && nu && old.outerHTML !== nu.outerHTML) { old.replaceWith(nu); wireBlock(nu); }
+    });
+    paintPresence();
+    return;
+  }
+  drawBlocks();                       // lines were added or removed: redraw, caret back where it was
+  if (be) focusBlock(fid, at);
+}
+onSharedApplied(liveRefresh);
+
+// ---- who is here: faces on the top bar, and a pulsing face on the line each person is in ----
+const faceColor = uid => { let h = 0; for (const c of uid) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 70% 62%)`; };
+const faceHtml = p => `<i class="pface${p.typing ? ' typing' : ''}" style="--pc:${faceColor(p.uid)}" title="${esc(p.name)}">${p.av ? `<img src="${esc(p.av)}" alt="">` : esc((p.name || '?')[0].toUpperCase())}</i>`;
+function paintPresence() {
+  if (!edRoot) return;
+  edRoot.querySelectorAll('.pres').forEach(n => n.remove());
+  const here = openId && current()?.shared ? peopleHere() : [];
+  const strip = edRoot.querySelector('.ip-live');
+  if (strip) { strip.innerHTML = here.map(faceHtml).join(''); strip.hidden = !here.length; strip.title = here.map(p => p.name).join(', ') + ' live'; }
+  for (const p of here) {
+    const b = p.blockId && edRoot.querySelector(`.blk[data-id="${p.blockId}"]`);
+    if (b) b.insertAdjacentHTML('beforeend', `<span class="pres${p.typing ? ' typing' : ''}">${faceHtml(p)}<em>${esc(p.name)}${p.typing ? ' · writing' : ''}</em></span>`);
+  }
+}
+onPresence(paintPresence);
+document.addEventListener('selectionchange', () => {
+  if (!edRoot || !openId || !current()?.shared) return;
+  const b = document.activeElement?.closest?.('.d-blocks .blk');
+  if (b && edRoot.contains(b)) presenceCaret(b.dataset.id);
+});
 
 // ================================================================== entry points
 function newIdea() {

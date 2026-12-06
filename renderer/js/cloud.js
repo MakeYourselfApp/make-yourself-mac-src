@@ -185,3 +185,9 @@ export async function publishFriendScore(fields) {
   if (!user) return;
   await setDoc(doc(db, "users", user.uid, "friendscore", "today"), fields);
 }
+
+/** Shared pages (Cloud Function `shares`): share / setrole / adopt / unshare / leave / list. */
+export async function callShares(data) {
+  if (!user) throw new Error('Sign in first');
+  return (await httpsCallable(getFunctions(app, "europe-west1"), "shares")(data)).data;
+}

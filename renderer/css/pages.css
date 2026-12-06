@@ -1793,3 +1793,23 @@ button.b-meta:hover { color: var(--ink); text-decoration: underline; text-underl
 .goal-explain { min-height: 16px; margin: 6px 6px 0; }
 /* the sight stays easy to see over a text field */
 .cursor-ring.text::before { transform: scale(.5); opacity: 1; background: rgba(255,255,255,.12); }
+
+/* shared pages */
+.ip-shared { background: var(--ink) !important; color: var(--bg) !important; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.ip-readonly .d-blocks { pointer-events: none; user-select: text; }
+.ip-readonly .ip-bar, .ip-readonly .ip-cover-add { display: none; }
+
+/* shared pages: who is here */
+.ip-live { display: inline-flex; align-items: center; height: 42px; margin-left: 10px; }
+.ip-live .pface { margin-left: -8px; }
+.ip-live .pface:first-child { margin-left: 0; }
+.pface { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pc, #888); color: #000; font: 700 13px/1 var(--font, inherit); font-style: normal; box-shadow: 0 0 0 2px var(--bg); }
+.pface img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.pface::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--pc, #888); opacity: 0; animation: presPulse 2.2s ease-out infinite; pointer-events: none; }
+.pface.typing::after { animation-duration: .9s; border-width: 3px; }
+@keyframes presPulse { 0% { transform: scale(.82); opacity: .9; } 100% { transform: scale(1.5); opacity: 0; } }
+.blk { position: relative; }
+.pres { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; pointer-events: none; z-index: 3; }
+.pres em { font: 600 11px/1 var(--font, inherit); font-style: normal; letter-spacing: .04em; background: var(--fill-2); color: var(--ink); padding: 4px 8px; border-radius: 999px; opacity: .0; transition: opacity .2s; white-space: nowrap; }
+.pres.typing em { opacity: .95; }
+@media (prefers-reduced-motion: reduce) { .pface::after { animation: none; opacity: .5; } }
