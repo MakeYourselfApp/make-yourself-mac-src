@@ -251,6 +251,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
     });
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const labels = [];
     const order = g.nodes.map((n, i) => [n, i]).sort((a, b) => b[0].d - a[0].d);   // far ones first
     for (const [n, i] of order) {
       const pop = anim ? Math.max(0, Math.min(1, (age - i * 14) / 420)) : 1;
@@ -279,11 +280,20 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
       // names: the lit ones always; the others when they are at the front and there is room
       const mine = mini && focus && (n.id === focus || [...n.near].some(x => x.id === focus));
       const la = lit ? (on ? 1 : 0) : mini ? (mine && W > 240 ? 0.85 : 0) : (mouse ? Math.max(0, Math.min(1, (170 - Math.hypot(n.sx - mouse.x, n.sy - mouse.y)) / 80)) : 0);   // names only near the cursor
-      if (la > 0.04 && pop === 1) {
-        ctx.font = `${me ? 700 : 500} ${me ? (mini ? 14 : 26) : (mini ? 12.5 : 19)}px ${font}`;
-        ctx.globalAlpha = Math.min(1, la);
-        ctx.fillText(n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title, n.sx, n.sy + r + 7);
-      }
+      if (la > 0.04 && pop === 1) labels.push({ n, r, la, me, pr: (me ? 1e6 : 0) + la * 1000 - (mouse ? Math.hypot(n.sx - mouse.x, n.sy - mouse.y) : 0) });
+    }
+    // Names never sit on top of each other: the most important first (the lit page, then the nearest
+    // to the pointer); one that would overlap a name already drawn is left out.
+    labels.sort((a, b) => b.pr - a.pr);
+    const taken = [];
+    for (const { n, r, la, me } of labels) {
+      ctx.font = `${me ? 700 : 500} ${me ? (mini ? 14 : 26) : (mini ? 12.5 : 19)}px ${font}`;
+      const t = n.title.length > 34 ? n.title.slice(0, 32) + '…' : n.title;
+      const w = ctx.measureText(t).width + 8, h = (me ? (mini ? 14 : 26) : (mini ? 12.5 : 19)) + 4, x0 = n.sx - w / 2, y0 = n.sy + r + 5;
+      if (taken.some(q => x0 < q[2] && x0 + w > q[0] && y0 < q[3] && y0 + h > q[1])) continue;
+      taken.push([x0, y0, x0 + w, y0 + h]);
+      ctx.globalAlpha = Math.min(1, la);
+      ctx.fillText(t, n.sx, n.sy + r + 7);
     }
     ctx.globalAlpha = 1;
   };
