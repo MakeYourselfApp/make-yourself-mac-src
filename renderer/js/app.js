@@ -40,6 +40,7 @@ import { startMediaGuard, guardMedia } from './mediaguard.js';
 import { startIslandBridge } from './island-bridge.js';
 import * as keys from './shortcuts.js';
 import { startDrafts } from './drafts.js';
+import { startCoach } from './coach.js';
 
 const PAGES = [dashboard, tasks, discipline, motivation, statistic, settings];
 let current = 0;
@@ -191,6 +192,8 @@ async function boot() {
     playIntro();
   });
   await requireUnlock();
+  // Page guides: arrows on the real buttons, the first time each page is opened.
+  startCoach(() => PAGES[current].id);
   // A refresh (↻ / F5 / reorder) is not a new start: no welcome line, no tour.
   if (reloaded) return;
   if (getState().prefs.welcomeScreen) showWelcome();

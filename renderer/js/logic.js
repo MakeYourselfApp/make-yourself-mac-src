@@ -19,6 +19,11 @@ export function rangeDays(range, previous = false, now = new Date()) {
     const start = addDays(now, previous ? -13 : -6);
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }
+  // The Dashboard's "1 Month" is the phone's: as many days as this month has, ending today.
+  if (range === 'lastmonth') {
+    const len = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return Array.from({ length: len }, (_, i) => addDays(now, i + 1 - len * (previous ? 2 : 1)));
+  }
   if (range === 'month') {
     const first = new Date(now.getFullYear(), now.getMonth() + (previous ? -1 : 0), 1);
     const len = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();

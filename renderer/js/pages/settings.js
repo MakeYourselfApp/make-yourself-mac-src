@@ -3,6 +3,7 @@
 import { getState, update, uid, saveNow, replaceAll } from '../store.js';
 import { blocking, setBlocking } from '../blocking.js';
 import { openTour, SHORTCUTS } from './tour.js';
+import { replayGuides } from '../coach.js';
 import { esc, openSheet, toast, confirmSheet, promptSheet, STR, hoverOpen, hmBox } from '../ui.js';
 import { play } from '../sound.js';
 import { pickTime } from '../pickers.js';
@@ -613,6 +614,7 @@ function languageHtml(s) {
 function supportHtml(s) {
   return header(s, 'Support') +
     group('help', 'Help Center', `${link('tour', 'Getting Started  ›', 'Every screen, every shortcut, in three minutes')}
+      ${link('guides', 'Page guides  ›', 'Arrows on the real buttons, page by page, once more')}
       <div class="set-title" style="margin:14px 0 4px">Shortcuts</div><div class="set-sub" style="margin-bottom:10px">The moves the screen never mentions.</div>
       ${keyHelpRows()}${SHORTCUTS.filter(([g]) => !KEYED_GROUPS.includes(g)).map(([g, rows]) => `<div class="eyebrow sub">${esc(g.toUpperCase())}</div><div class="keys">${rows.map(([k, v]) => `<div>${esc(k)}</div><span>${esc(v)}</span>`).join('')}</div>`).join('')}`) +
     group('bug', 'Report a bug', `<div class="set-sub">Take a screenshot or record a short video of the issue and send it with a brief explanation to: ${EMAIL}</div>
@@ -981,6 +983,7 @@ const ACTIONS = {
     setBlocking(x => { if (!x.words.includes(v)) x.words.push(v); });
   },
   tour() { openTour(); },
+  guides() { replayGuides(); },
   'copy-mail'() { navigator.clipboard.writeText(EMAIL); toast(`${EMAIL} copied - paste it into your email`); }
 };
 

@@ -51,8 +51,9 @@ export function toggleSaveQuote(q, { silent = false } = {}) {
 }
 
 function chartData(s, range, ghost = true) {
-  const now = percentages(s, range);
-  const before = percentages(s, range, true);
+  const key = range === 'month' ? 'lastmonth' : range;
+  const now = percentages(s, key);
+  const before = percentages(s, key, true);
   const today = dayKey();
   const label = d => range === 'year' ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}` : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
   if (range === 'day') {

@@ -1389,3 +1389,16 @@ html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webki
 .ip-top .ip-strip.on + .ip-gap { display: none; }
 .ip-top .ip-chip { height: 36px; background: rgba(0, 0, 0, .55); color: #fff; border-color: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .ip-top .ip-chip.on { border-color: rgba(255, 255, 255, .7); }
+
+/* Page guides (js/coach.js): a dim wash with a hole round the control, and a card with an arrow. */
+.coach { position: fixed; inset: 0; z-index: 9000; -webkit-app-region: no-drag; }
+.coach-hole { position: fixed; border-radius: 14px; border: 2px solid #fff; box-shadow: 0 0 0 200vmax rgba(0,0,0,.68); cursor: pointer; transition: left .28s, top .28s, width .28s, height .28s; }
+.coach-card { position: fixed; width: min(320px, calc(100vw - 24px)); padding: 16px 18px 12px; border-radius: 18px; background: #fff; color: #111; box-shadow: 0 16px 50px rgba(0,0,0,.45); transition: left .28s, top .28s; }
+.coach-card i { position: absolute; left: var(--ax, 50%); top: -9px; width: 18px; height: 18px; margin-left: -9px; background: #fff; transform: rotate(45deg); }
+.coach-card.above i { top: auto; bottom: -9px; }
+.coach-card b { display: block; font-size: 17px; margin-bottom: 4px; }
+.coach-card p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; opacity: .8; }
+.coach-row { display: flex; align-items: center; gap: 12px; }
+.coach-row span { margin-right: auto; font-size: 12px; opacity: .5; }
+.coach .coach-card .coach-skip { color: #111; opacity: .55; }
+.coach .coach-card .coach-next { background: #111; color: #fff; border-color: #111; }
