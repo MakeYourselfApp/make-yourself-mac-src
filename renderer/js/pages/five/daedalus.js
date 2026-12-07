@@ -910,10 +910,19 @@ function linkPiece(s) {
 function runsHtml(b) {
   const text = b.text || '', runs = (b.runs || []).filter(r => r.e > r.s && r.s < text.length).sort((x, y) => x.s - y.s);
   if (!runs.length) return linkPiece(text);
+  // a colour on part of a [[Name]] takes the whole of it: split in two, it would stop being a link
+  const marks = [...text.matchAll(MENTION)].map(m => [m.index, m.index + m[0].length]);
+  runs.forEach((r, i) => {
+    for (const [a, z] of marks) {
+      if (r.s > a && r.s < z) r = { ...r, s: a };
+      if (r.e > a && r.e < z) r = { ...r, e: z };
+    }
+    runs[i] = r;
+  });
   let out = '', at = 0;
   for (const r of runs) {
     if (r.s < at) continue;
-    out += linkPiece(text.slice(at, r.s)) + `<span${r.c ? ` data-c="${esc(r.c)}"` : ''}${r.b ? ' data-b="1"' : ''}${r.i ? ' data-i="1"' : ''} style="${r.c ? `color:${esc(r.c)};` : ''}${r.b ? 'font-weight:700;' : ''}${r.i ? 'font-style:italic;' : ''}">${esc(text.slice(r.s, r.e))}</span>`;
+    out += linkPiece(text.slice(at, r.s)) + `<span${r.c ? ` data-c="${esc(r.c)}"` : ''}${r.b ? ' data-b="1"' : ''}${r.i ? ' data-i="1"' : ''} style="${r.c ? `color:${esc(r.c)};` : ''}${r.b ? 'font-weight:700;' : ''}${r.i ? 'font-style:italic;' : ''}">${linkPiece(text.slice(r.s, r.e))}</span>`;
     at = Math.min(text.length, r.e);
   }
   return out + linkPiece(text.slice(at));
@@ -952,7 +961,9 @@ function pageFromSel() {
     const x = p.blocks.find(k => k.id === id); if (!x) return;
     x.text = x.text.slice(0, s) + `[[${name}]]` + x.text.slice(e);
     const grow = name.length + 4 - (e - s);
+    const was = (x.runs || []).find(r => r.s < e && r.e > s && r.c) || (x.runs || []).find(r => r.s < e && r.e > s);
     x.runs = (x.runs || []).filter(r => r.e <= s || r.s >= e).map(r => r.s >= e ? { ...r, s: r.s + grow, e: r.e + grow } : r);
+    if (was) x.runs.push({ ...was, s, e: s + name.length + 4 });   // the page keeps the words' colour
     if (!x.runs.length) delete x.runs;
   });
   getSelection().removeAllRanges();
@@ -973,7 +984,8 @@ function linesToPage(ids) {
   update(st => { const t = st.ideas.find(x => x.id === to.id); t.blocks = [...t.blocks.filter(b => b.type !== T.TEXT || (b.text || '').trim()), ...rest]; t.updatedAt = Date.now(); }, { silent: true });
   edit(p => {
     const at = p.blocks.findIndex(b => b.id === lines[0].id);
-    p.blocks.splice(at, 0, block(T.TEXT, { text: `[[${name}]]` }));
+    const was = (first.runs || []).find(r => r.c) || first.runs?.[0];
+    p.blocks.splice(at, 0, block(T.TEXT, { text: `[[${name}]]`, colorHex: first.colorHex || null, ...(was ? { runs: [{ ...was, s: 0, e: name.length + 4 }] } : {}) }));
     p.blocks = p.blocks.filter(b => !moved.has(b.id));
   });
   picked = [];

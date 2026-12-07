@@ -606,3 +606,10 @@ svg g.hit:hover .hit-dot { opacity: 1; }
 #updBusy { position: fixed; left: 16px; bottom: 14px; z-index: 9999; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--fill-2, #222); color: var(--ink, #fff); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; pointer-events: none; }
 #updBusy i { width: 8px; height: 8px; border-radius: 50%; background: #ff2a2a; box-shadow: 0 0 8px #ff2a2a; animation: updPulse 1s ease-in-out infinite; }
 @keyframes updPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.7); } }
+
+#updCard { position: fixed; left: 16px; bottom: 14px; z-index: 9999; width: 280px; padding: 16px; border-radius: 18px; background: #000; color: #fff; border: 1px solid #333; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+#updCard b { font-size: 16px; }
+#updCard span { color: #aaa; }
+#updCard div { display: flex; gap: 8px; margin-top: 8px; }
+#updCard button { flex: 1; padding: 9px; border: 0; border-radius: 999px; background: #222; color: #fff; cursor: pointer; }
+#updCard button[data-go] { background: #fff; color: #000; font-weight: 700; }

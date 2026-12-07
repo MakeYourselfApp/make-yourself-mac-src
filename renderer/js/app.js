@@ -146,7 +146,20 @@ async function boot() {
       if (on && !el) { el = document.createElement('div'); el.id = 'updBusy'; el.innerHTML = '<i></i>Updating'; document.body.appendChild(el); }
       else if (!on && el) el.remove();
     });
-    window.desktop.on('update-ready', v => { document.getElementById('updBusy')?.remove(); toastAction(`Version ${v} is ready - click to restart`, () => window.desktop.installUpdate(), 12000); });
+    const updateCard = v => {
+      document.getElementById('updBusy')?.remove();
+      if (!v || document.getElementById('updCard')) return;
+      const mac = /Mac/.test(navigator.platform);
+      const el = document.createElement('div');
+      el.id = 'updCard';
+      el.innerHTML = `<b>New update is here</b><span>${mac ? 'Download it and drag the app into Applications. About 1 minute.' : 'Restart to update. Less than 1 minute.'}</span>
+        <div><button data-go>${mac ? 'Download' : 'Update now'}</button><button data-later>Later</button></div>`;
+      el.querySelector('[data-go]').onclick = () => window.desktop.installUpdate();
+      el.querySelector('[data-later]').onclick = () => el.remove();
+      document.body.appendChild(el);
+    };
+    window.desktop.on('update-ready', updateCard);
+    window.desktop.updateReady().then(updateCard);
   }
   document.body.style.opacity = 1;
   startAutoBackup();

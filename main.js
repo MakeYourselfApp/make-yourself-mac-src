@@ -1293,8 +1293,23 @@ function saveMedia(buf, ext) {
 // app-update.yml. The Store copy is updated by the Store, and dev runs have nothing to update.
 let updateReady = null;
 let updater = null;
+// The Mac app is not signed, so it cannot update itself: it looks at the latest release and offers the download.
+const MAC_FEED = 'https://api.github.com/repos/MakeYourselfApp/make-yourself-mac-src/releases/latest';
+let macDmg = null;
+async function checkMac() {
+  try {
+    const r = await (await fetch(MAC_FEED)).json();
+    const v = /\d+\.\d+\.\d+/.exec(r.tag_name || '')?.[0];
+    const dmg = (r.assets || []).find(a => a.name.endsWith('.dmg'))?.browser_download_url;
+    const newer = v && v.localeCompare(app.getVersion(), undefined, { numeric: true }) > 0;
+    if (!newer || !dmg) return;
+    macDmg = dmg; updateReady = v;
+    if (win) win.webContents.send('update-ready', v);
+  } catch (_) { /* offline - next round */ }
+}
 function initUpdates() {
   if (!app.isPackaged || STORE || process.env.MY_SHOTS) return;
+  if (process.platform === 'darwin') { setTimeout(checkMac, 20000); setInterval(checkMac, 6 * 3600e3); return; }
   try { updater = require('electron-updater').autoUpdater; } catch (_) { return; }
   updater.autoDownload = true;
   updater.autoInstallOnAppQuit = true;
@@ -1312,6 +1327,7 @@ function initUpdates() {
   setInterval(check, 6 * 3600e3);
 }
 function installUpdate() {
+  if (macDmg) { require('electron').shell.openExternal(macDmg); return; }
   if (!updater || !updateReady) return;
   quitting = true;
   updater.quitAndInstall(true, true); // silent installer, reopen the app afterwards
