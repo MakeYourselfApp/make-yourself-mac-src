@@ -251,7 +251,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
     });
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const labels = [];
+    const labels = [], namesOn = getState().prefs.graphNames !== false;   // Names off: only the ball under the pointer gets its name
     const order = g.nodes.map((n, i) => [n, i]).sort((a, b) => b[0].d - a[0].d);   // far ones first
     for (const [n, i] of order) {
       const pop = anim ? Math.max(0, Math.min(1, (age - i * 14) / 420)) : 1;
@@ -279,7 +279,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
       if (n.id === focus) { ctx.globalAlpha = on ? 0.6 : 0.1; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 5, 0, 6.2832); ctx.stroke(); }
       // names: the lit ones always; the others when they are at the front and there is room
       const mine = mini && focus && (n.id === focus || [...n.near].some(x => x.id === focus));
-      const la = lit ? (on ? 1 : 0) : mini ? (mine && W > 240 ? 0.85 : 0) : (mouse ? Math.max(0, Math.min(1, (170 - Math.hypot(n.sx - mouse.x, n.sy - mouse.y)) / 80)) : 0);   // names only near the cursor
+      const la = lit ? (on ? 1 : 0) : mini ? (mine && W > 240 ? 0.85 : 0) : (mouse && namesOn ? Math.max(0, Math.min(1, (170 - Math.hypot(n.sx - mouse.x, n.sy - mouse.y)) / 80)) : 0);   // names only near the cursor
       if (la > 0.04 && pop === 1) labels.push({ n, r, la, me, pr: (me ? 1e6 : 0) + la * 1000 - (mouse ? Math.hypot(n.sx - mouse.x, n.sy - mouse.y) : 0) });
     }
     // Names never sit on top of each other: the most important first (the lit page, then the nearest
@@ -310,7 +310,7 @@ export function openGraph({ focus = null, open } = {}) {
       <div class="gr">
         <canvas class="gr-canvas"></canvas>
         <div class="gr-head"><h1 class="pp-title" data-close-title>Graph</h1><span class="pp-count"></span>
-          <div class="chips gr-shapes">${SHAPES.map(([k, l]) => `<button class="chip ${shapeNow() === k ? 'on' : ''}" data-shape="${k}">${l}${k === 'free' || isPro() ? '' : ' · PRO'}</button>`).join('')}</div></div>
+          <div class="chips gr-shapes"><button class="chip ${getState().prefs.graphNames !== false ? 'on' : ''}" data-names title="Off: a name shows only for the ball under the pointer">Names</button>${SHAPES.map(([k, l]) => `<button class="chip ${shapeNow() === k ? 'on' : ''}" data-shape="${k}">${l}${k === 'free' || isPro() ? '' : ' · PRO'}</button>`).join('')}</div></div>
         <div class="gr-info"></div>
         <div class="gr-hint"></div>
       </div>`;
@@ -322,6 +322,11 @@ export function openGraph({ focus = null, open } = {}) {
         info.classList.toggle('on', !!n);
       }
     });
+    el.querySelector('[data-names]').onclick = e => {
+      const on = getState().prefs.graphNames === false;
+      update(x => { x.prefs.graphNames = on; }, { silent: true });
+      e.currentTarget.classList.toggle('on', on);
+    };
     el.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => {
       if (b.dataset.shape !== 'free' && !requirePro('Graph shapes are part of Pro.')) return;
       update(x => { x.prefs.graphShape = b.dataset.shape; }, { silent: true });

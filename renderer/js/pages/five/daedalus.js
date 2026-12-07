@@ -10,6 +10,7 @@
 // the phone's templates. Typing is saved as it happens, silently, so the caret never jumps.
 import { getState, update } from '../../store.js';
 import { esc, confirmSheet, fmtDate, openSheet, toast, toastAction, STR, popMenu, listSheet, promptSheet } from '../../ui.js';
+import { clipHtml, readClip, writeClip } from './idea-clip.js';
 import { renderMarkdown, parseMarkdown, parseHtml, parseNotion, looksMarkdown, htmlHasShape, NOTION_TYPE } from './idea-markdown.js';
 import { openGraph, mountGraph, graphStats } from './graph.js';
 import { play } from '../../sound.js';
@@ -763,9 +764,7 @@ function moreMenu(anchor) {
       const k = x.dataset.k;
       if (k === 'tpl') return templatesSheet(false);
       if (k === 'copy') {
-        const text = toPlainText(current());
-        if (!text) return toast('Nothing to copy yet');
-        try { await navigator.clipboard.writeText(text); toast('Page copied - paste it anywhere'); } catch (_) { toast('Could not copy'); }
+        copyPage(current(), 'Page copied - paste it anywhere', 'Nothing to copy yet');
         return;
       }
       addFromBar(k);
@@ -1404,7 +1403,7 @@ function wireBlock(el) {
       const notion = e.clipboardData?.getData(NOTION_TYPE) || '';
       const multi = e.clipboardData?.getData(NOTION_MULTI) || '';
       // one plain line goes in as typed text - unless Notion says it has a colour or a shape
-      if (!multi && !/\n/.test(plain.trim()) && !/"(block_color|h)"|\["h",/.test(notion)) return setTimeout(() => be.oninput(), 0);
+      if (!multi && !html.includes('data-my-page') && !/\n/.test(plain.trim()) && !/"(block_color|h)"|\["h",/.test(notion)) return setTimeout(() => be.oninput(), 0);
       e.preventDefault();
       withNotion(notion, multi).then(n => pasteDoc(plain, html, id, n));
     });
@@ -1927,6 +1926,7 @@ function copyPicked(data) {
   const blocks = pickedBlocks();
   const titleOf = id => getState().ideas.find(x => x.id === id)?.title || '';
   data.setData('text/plain', renderMarkdown({ title: '', blocks }, titleOf));
+  data.setData('text/html', clipHtml('', blocks, current().id, getState().ideas));
   data.setData(BLOCKS_TYPE, JSON.stringify(blocks));
 }
 function removePicked() {
@@ -1989,7 +1989,9 @@ document.addEventListener('copy', e => { if (edRoot && picked.length && !getSele
 document.addEventListener('paste', e => {
   if (!edRoot || !picked.length || e.target.closest?.('input, textarea, [contenteditable]')) return;
   const own = e.clipboardData?.getData(BLOCKS_TYPE);
+  const html = e.clipboardData?.getData('text/html') || '';
   if (own) { e.preventDefault(); pasteBlocks(own, picked[picked.length - 1]); }
+  else if (html.includes('data-my-page')) { e.preventDefault(); pasteDoc(e.clipboardData.getData('text/plain'), html, picked[picked.length - 1]); }
 });
 
 // ---------- the headings, as lines on the right (Notion's table of contents) ----------
@@ -2203,7 +2205,7 @@ function blockMenu(id, anchor) {
         if (v) setBlock(bb => { bb.text = v.t || 'Voice note'; if (v.d || !/^\d+:\d\d$/.test(bb.description || '')) bb.description = v.d; });
       }
       if (d === 'topage') linesToPage(picked.length > 1 && picked.includes(id) ? picked : [id]);
-      if (d === 'copy') { try { await navigator.clipboard.writeText(b.text); toast('Block copied'); } catch (_) { toast('Could not copy'); } }
+      if (d === 'copy') { toast(writeClip(b.text || '', clipHtml('', [b], current().id, getState().ideas)) ? 'Block copied' : 'Could not copy'); }
       if (d === 'up' || d === 'down') { const j = d === 'up' ? i - 1 : i + 1; edit(pp => { const [bb] = pp.blocks.splice(i, 1); pp.blocks.splice(j, 0, bb); }, { redraw: true }); }
       if (d === 'below') insertAt(i + 1, block(T.TEXT));
       if (d === 'dup') edit(pp => { pp.blocks.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(pp.blocks[i])), id: crypto.randomUUID() }); }, { redraw: true });
@@ -2276,7 +2278,7 @@ function pageMenu(e) {
     });
     on('tpl', () => templatesSheet(false));
     on('reset', () => { edit(pp => { pp.blocks.forEach(b => { if (b.type === T.TODO) b.checked = false; }); }, { redraw: true }); updateEyebrow(); toast('All to-dos reset'); });
-    on('copy', () => copyText(toPlainText(current()), 'Page copied - paste it anywhere', 'Nothing to copy yet'));
+    on('copy', () => copyPage(current(), 'Page copied - paste it anywhere', 'Nothing to copy yet'));
     on('notion', () => copyText(renderMarkdown(current(), pid => getState().ideas.find(x => x.id === pid)?.title), 'Copied - paste it into Notion', 'Nothing to copy yet'));
     on('graph', () => showGraph());
     on('import', importNotionFile);
@@ -2287,6 +2289,12 @@ function pageMenu(e) {
       closeScreen?.();
     });
   });
+}
+
+function copyPage(p, ok, empty) {
+  const text = toPlainText(p);
+  if (!text) return toast(empty);
+  toast(writeClip(text, clipHtml(p.title || '', p.blocks || [], p.id, getState().ideas)) ? ok : 'Could not copy');
 }
 
 async function copyText(text, ok, empty) {
@@ -2304,6 +2312,8 @@ async function withNotion(notion, multi) {
 /** What the clipboard holds, as blocks. Markdown first (it is what Notion writes); HTML when the
  *  text carries no Markdown but the HTML has headings or lists the plain words would lose. */
 function readDoc(plain, html, takeTitle, notion = '') {
+  const own = readClip(html);
+  if (own) return { ...own, title: takeTitle ? own.title : '' };
   if (notion) { const d = parseNotion(notion); if (d) return d; }
   if (!looksMarkdown(plain) && htmlHasShape(html)) { const d = parseHtml(html); if (d.blocks.length) return d; }
   return parseMarkdown(plain, { takeTitle });
@@ -2318,7 +2328,7 @@ function pasteDoc(plain, html, afterId = null, notion = '') {
   if (doc.pages?.length) {
     const ids = new Map(doc.pages.map(x => [x.key, crypto.randomUUID()]));
     const link = list => list.map(b => (b.type === T.PAGE && ids.has(b.url) ? { ...b, url: ids.get(b.url) } : b));
-    const made = doc.pages.map(x => newPage({ id: ids.get(x.key), title: x.title, parentId: ids.get(x.parentKey) || p.id, blocks: link(x.blocks) }));
+    const made = doc.pages.map(x => newPage({ id: ids.get(x.key), title: x.title, coverUri: x.coverUri || null, parentId: ids.get(x.parentKey) || p.id, blocks: link(x.blocks) }));
     doc.blocks = link(doc.blocks);
     update(x => { x.ideas.push(...made); }, { silent: true });
   }
@@ -2451,7 +2461,7 @@ function cardMenu(id, at) {
       renderGrid();
     });
     on('dup', () => { if (duplicatePage(p)) { toast('Page duplicated'); renderGrid(); } });
-    on('share', () => copyText(toPlainText(p), 'Copied as text - paste it anywhere', 'That page is empty'));
+    on('share', () => copyPage(p, 'Page copied - paste it anywhere', 'That page is empty'));
     on('del', () => confirmDeleteFromGrid(p));
   });
 }
