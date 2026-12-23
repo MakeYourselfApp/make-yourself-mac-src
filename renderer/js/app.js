@@ -33,6 +33,7 @@ import { startComeback } from './comeback.js';
 import { startProRecap } from './pro-recap.js';
 import { startQuiet } from './quiet.js';
 import { startGray } from './gray.js';
+import { playUpdateIn, playUpdateOut } from './updateshow.js';
 import { mountLiveMark, playIntro, setBusy, setFocusRunning, pulse, setRefreshing } from './brand.js';
 import { startPro, onPro, isPro } from './pro.js';
 import { mountRails, renderRails } from './rails.js';
@@ -43,13 +44,20 @@ import { startDrafts } from './drafts.js';
 import { startCoach } from './coach.js';
 
 const PAGES = [dashboard, tasks, discipline, motivation, statistic, settings];
+document.addEventListener('my:go', e => go(PAGES.findIndex(p => p.id === e.detail)));
 let current = 0;
 const reloaded = sessionStorage.getItem('reloaded') === '1';
 sessionStorage.removeItem('reloaded');
 const els = {};
 
 async function boot() {
+  // First start after "Update now": open straight into the update's ending (updateshow.js), over
+  // the bridge window that covered the install - before anything else, so the hand-over is seamless.
+  const welcome = window.desktop?.updateWelcome ? await window.desktop.updateWelcome().catch(() => null) : null;
+  if (welcome) playUpdateIn(welcome.version);
   await Promise.all([loadStrings(), loadStore()]);
+  // ...and it counts as today's intro.
+  if (welcome) update(x => { x.prefs.lastIntroDay = dayKey(); }, { silent: true });
   const s = getState();
   applyPrefs(s);
 
@@ -160,6 +168,8 @@ async function boot() {
       document.body.appendChild(el);
     };
     window.desktop.on('update-ready', updateCard);
+    // "Update now" (card or tray): the update as one movement - updateshow.js.
+    window.desktop.on('update-start', v => { document.getElementById('updCard')?.remove(); playUpdateOut(v); });
     window.desktop.updateReady().then(updateCard);
   }
   document.body.style.opacity = 1;

@@ -74,21 +74,35 @@ const norm = t => (t || '').trim().toLowerCase();
 /** [[Page name]] written anywhere in a line of text. */
 export const MENTION = /\[\[([^\[\]]+)\]\]/g;
 /** The ids of the pages this page points at: its page blocks and every [[name]] in its text. */
+// One index for a whole pass over the pages: a search per page made 1000 pages a million steps a time.
+// Dropped as soon as the pass ends, so an edit is never missed.
+let idx = null;
+function indexOf(ideas) {
+  if (idx?.ideas === ideas && idx.n === ideas.length) return idx;
+  idx = { ideas, n: ideas.length, byId: new Map(), byTitle: new Map(), kids: new Map() };
+  for (const x of ideas) {
+    idx.byId.set(x.id, x);
+    if (norm(x.title)) idx.byTitle.set(norm(x.title), x.id);
+    if (x.parentId) (idx.kids.get(x.parentId) || idx.kids.set(x.parentId, []).get(x.parentId)).push(x.id);
+  }
+  queueMicrotask(() => { idx = null; });
+  return idx;
+}
 export function linksOf(p, ideas) {
   const out = new Set();
-  const byTitle = new Map(ideas.filter(x => norm(x.title)).map(x => [norm(x.title), x.id]));
+  const { byId, byTitle, kids } = indexOf(ideas);
   for (const b of p.blocks || []) {
-    if (b.type === T.PAGE) { if (b.url && ideas.some(x => x.id === b.url)) out.add(b.url); continue; }
+    if (b.type === T.PAGE) { if (b.url && byId.has(b.url)) out.add(b.url); continue; }
     for (const m of (b.text || '').matchAll(MENTION)) { const id = byTitle.get(norm(m[1])); if (id) out.add(id); }
   }
-  for (const x of ideas) if (x.parentId === p.id) out.add(x.id);
+  for (const id of kids.get(p.id) || []) out.add(id);
   out.delete(p.id);
   return [...out];
 }
 /** The page this one lives inside. The link block in the parent is not required: it gets lost, and a page inside must not jump out onto the overview. */
 export function parentOf(p, ideas) {
   if (!p?.parentId) return null;
-  const par = ideas.find(x => x.id === p.parentId);
+  const par = indexOf(ideas).byId.get(p.parentId);
   return par && par !== p && par.parentId !== p.id ? par : null;
 }
 

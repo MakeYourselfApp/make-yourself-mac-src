@@ -83,6 +83,7 @@ function whenLabel(n) {
 }
 
 function kindOf(task) {
+  if (task.taskType === 'EXTRA_1_PERCENT') return 'extra';
   if (task.isRecurring) return task.taskType === 'DAILY' ? 'daily' : 'habit';
   return task.taskType === 'EXTRA_1_PERCENT' ? 'extra' : 'task';
 }
@@ -110,7 +111,7 @@ export function row(s, task, { upcoming = false } = {}) {
   const ms = taskSpentMs(task);
   const timer = upcoming ? '' : `<button class="task-timer ${running ? 'on' : ''}" data-timer="${task.id}" title="${running ? 'Pause timer' : 'Start timer'}">
       <canvas class="tball" width="56" height="56"></canvas><span class="tt" data-live="${running ? task.id : ''}">${ms ? (running ? fmtHMS(ms) : fmtShortDuration(ms)) : ''}</span></button>`;
-  return `<div class="task-row ${done ? 'done' : ''} ${task.taskType === 'EXTRA_1_PERCENT' ? 'extra' : ''}" data-id="${task.id}" data-kind="${kindOf(task)}" draggable="true">
+  return `<div class="task-row ${done ? 'done' : ''} ${upcoming ? 'upcoming' : ''} ${task.taskType === 'EXTRA_1_PERCENT' ? 'extra' : ''}" data-id="${task.id}" data-kind="${kindOf(task)}" draggable="true">
       <button class="check ${done ? 'on' : ''}" data-check="${task.id}" aria-label="Toggle done" data-silent="1"></button>
       <button class="task-name press" data-open="${task.id}" title="Click: done · Double-click: details · Triple-click: delete · Drag: reorder">${esc(task.name)}${upcoming ? `<span class="due"> • ${dueLabel(task)}</span>` : ''}</button>
       ${timer}
@@ -195,12 +196,12 @@ export default {
     const all = [...s.tasks].sort((a, b) => a.createdAt - b.createdAt);
     const keep = t => !!taskDoneToday(s, t) === showDone;
 
-    const habits = all.filter(t => t.isRecurring && t.taskType !== 'DAILY' && isDueToday(t)).filter(keep);
+    const habits = all.filter(t => t.isRecurring && t.taskType !== 'DAILY' && t.taskType !== 'EXTRA_1_PERCENT' && isDueToday(t)).filter(keep);
     const daily = all.filter(t => t.isRecurring && t.taskType === 'DAILY' && isDueToday(t)).filter(keep);
     // Done one-time tasks stay listed for the rest of the day they were done on.
     const todayAll = all.filter(t => !t.isRecurring && isDueToday(t) && (!t.isCompleted || t.completedAt >= startOfDay())).filter(keep);
     const today = todayAll.filter(t => t.taskType !== 'EXTRA_1_PERCENT');
-    const extra = todayAll.filter(t => t.taskType === 'EXTRA_1_PERCENT');
+    const extra = [...todayAll.filter(t => t.taskType === 'EXTRA_1_PERCENT'), ...all.filter(t => t.isRecurring && t.taskType === 'EXTRA_1_PERCENT' && isDueToday(t)).filter(keep)];
     const upcoming = showDone ? [] : all.filter(t => isUpcoming(t));
     const notToday = showDone ? [] : all.filter(t => t.isRecurring && !isDueToday(t));
 
@@ -228,7 +229,7 @@ export default {
             <button class="add-plus" data-act="add" aria-label="Add">+</button>
           </div>` : `
         <div class="task-sections">
-          ${sections.filter(([, rows]) => rows.length).map(([name, rows]) => `<section class="task-section" data-rise>
+          ${sections.filter(([, rows]) => rows.length).map(([name, rows]) => `<section class="task-section ${name === 'Upcoming' ? 'is-upcoming' : ''}" data-rise>
               <h2>${name}</h2>
               ${rows.join('')}
             </section>`).join('')}
@@ -407,8 +408,8 @@ export function addTaskSheet(existing = null) {
               ${tk.kind === 'task' ? `<button class="at-opt set" data-act="when" title="Which day">${whenLabel(tk.when)}</button>` : ''}
             </span>
           </div>
-          ${tk.kind === 'extra' ? '<div class="at-hint">A one-off for today, beyond your list. Done, it takes the day past 100%.</div>' : ''}
-          ${tk.kind === 'habit' ? `<div class="days">${DAY_LETTERS.map((l, i) =>
+          ${tk.kind === 'extra' ? '<div class="at-hint">Beyond your list, on the days you pick. Done, it takes the day past 100%.</div>' : ''}
+          ${tk.kind === 'habit' || tk.kind === 'extra' ? `<div class="days">${DAY_LETTERS.map((l, i) =>
             `<button class="${tk.days.includes(i + 1) ? 'on' : ''}" data-day="${i + 1}">${l}</button>`).join('')}</div>` : ''}
           <input class="at-in" id="tn" placeholder="NAME" value="${esc(tk.name)}" autofocus maxlength="120">
           <textarea class="at-in" id="td" placeholder="DESCRIPTION" rows="2">${esc(tk.description)}</textarea>
@@ -465,7 +466,7 @@ export function addTaskSheet(existing = null) {
       const save = () => {
         sync();
         if (!tk.name.trim()) { shake(el.querySelector('#tn')); el.querySelector('#tn').focus(); return; }
-        if (tk.kind === 'habit' && !tk.days.length) { shake(el.querySelector('.days')); return; }
+        if ((tk.kind === 'habit' || tk.kind === 'extra') && !tk.days.length) { shake(el.querySelector('.days')); return; }
         const day = addDays(new Date(), tk.kind === 'task' ? tk.when : 0);
         let reminderAt = null;
         if (tk.remind) {
@@ -478,8 +479,8 @@ export function addTaskSheet(existing = null) {
             name: tk.name.trim(),
             description: tk.description.trim(),
             category: tk.category || base.category || 'OTHER',
-            isRecurring: tk.kind === 'habit' || tk.kind === 'daily',
-            daysOfWeek: tk.kind === 'habit' ? tk.days : tk.kind === 'daily' ? [1, 2, 3, 4, 5, 6, 7] : [],
+            isRecurring: tk.kind !== 'task',
+            daysOfWeek: tk.kind === 'habit' || tk.kind === 'extra' ? tk.days : tk.kind === 'daily' ? [1, 2, 3, 4, 5, 6, 7] : [],
             taskType: tk.kind === 'extra' ? 'EXTRA_1_PERCENT' : tk.kind === 'habit' ? 'HABIT' : tk.kind === 'daily' ? 'DAILY' : 'TASK',
             reminderAt,
             reminderFired: false,

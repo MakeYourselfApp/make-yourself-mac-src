@@ -8,7 +8,7 @@ import { esc } from './ui.js';
 const GUIDES = {
   dashboard: [
     ['[data-act=focus]', 'Focus', 'Click it and a clock starts. Every minute you hold is saved to your hours.'],
-    ['.task-name', 'Your day', 'Click the words once: done. Twice: details. Three times: delete.'],
+    ['.dash-cards .card', 'Freeze days', 'Miss a day and one of these saves your streak. Show up every day to earn more.'],
     ['.chart-card', 'Success Chart', 'Every day gets a score. Double-click the chart to see your whole history.'],
     ['[data-act=goals]', 'Goals', 'Click to set a goal for the week, the month or longer.'],
     ['[data-act=friends]', 'Friends', 'Add a friend by code and see each other\'s day.'],

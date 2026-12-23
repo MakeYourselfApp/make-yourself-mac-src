@@ -102,7 +102,7 @@ export function openFriends() {
         <div class="fr-h">YOUR FRIENDS</div>
         <div class="fr-scroll fr-list">${sorted.length ? sorted.map(f => {
           const sc = scoreToday(f);
-          return `<div class="fr-card"><div class="row-between"><div><div class="fr-big fr-nick" data-nick="${esc(f.uid)}" title="${esc(tf('Nickname'))}">${esc(who(f))} <span class="muted" style="font-size:13px">✎</span></div><div class="muted fr-small">${esc((f.nick && f.name && f.name !== f.nick ? f.name + ' · ' : '') + tf('Streak: %d', f.streak))}</div></div>
+          return `<div class="fr-card"><div class="row-between"><div><div class="fr-big fr-nick" data-nick="${esc(f.uid)}" title="${esc(tf('Nickname'))}">${esc(who(f))} <span class="muted" style="font-size:13px">edit</span></div><div class="muted fr-small">${esc((f.nick && f.name && f.name !== f.nick ? f.name + ' · ' : '') + tf('Streak: %d', f.streak))}</div></div>
             <div class="${sc === null ? 'muted fr-small' : 'fr-score'}">${sc === null ? 'no score yet' : sc + '%'}</div></div>
             <div class="friend-bar" style="margin:8px 0 10px"><i style="width:${sc === null ? 0 : Math.min(100, sc)}%"></i></div>
             <div class="fr-btns"><button class="fr-btn on" data-note="${esc(f.uid)}" data-who="${esc(who(f))}">Send a note</button><button class="fr-btn" data-remove="${esc(f.uid)}" data-who="${esc(who(f))}">Remove</button></div></div>`;

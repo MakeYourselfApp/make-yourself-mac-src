@@ -125,34 +125,58 @@ export function statsFor(state, range, previous = false) {
   };
 }
 
-/** Strict, like the phone: today below 100% means 0. */
-export function currentStreak(state) {
-  const info = makeDayInfo(state);
-  const now = new Date();
-  if (info(now).percentage < 100) return 0;
-  let streak = 0;
-  for (let i = 0; i <= 365 * 5; i++) {
-    if (info(addDays(now, -i)).percentage >= 100) streak++;
-    else break;
-  }
-  return streak;
+/**
+ * FREEZE DAYS - the phone's util/StreakFreezes.kt, line for line; keep the two in step.
+ * [past] = percent of every day before today, oldest first. Everybody starts with 1; days in a row
+ * with at least one task ticked earn more (7, 14, 30, then every 100). A missed day inside a live
+ * run spends one. `streak` is strict about today (0 until it is done), `run` is what is at stake.
+ */
+export function analyzeFreezes(past, today) {
+  const LAST = 15000;
+  let run = 0, best = 0, active = 0, left = 1, earned = 1, used = 0;
+  const frozen = new Set();
+  const day = p => {
+    if (!(p > 0)) { active = 0; return; }
+    active++;
+    if (active === 7 || active === 14 || active === 30 || (active >= 100 && active % 100 === 0 && active <= LAST)) { left++; earned++; }
+  };
+  past.forEach((p, i) => {
+    day(p);
+    if (p >= 100) best = Math.max(best, ++run);
+    else if (run > 0 && left > 0) { left--; used++; frozen.add(i); }
+    else run = 0;
+  });
+  day(today);
+  const done = today >= 100;
+  if (done) best = Math.max(best, ++run);
+  const nextAt = active < 7 ? 7 : active < 14 ? 14 : active < 30 ? 30 : active < LAST ? (Math.floor(active / 100) + 1) * 100 : null;
+  return { streak: done ? run : 0, run, best, left, earned, used, frozen, daysToNext: nextAt == null ? null : nextAt - active };
 }
+
+/** The last year walked once, the same window as the phone's Dashboard. */
+export function streakInfo(state) {
+  const info = makeDayInfo(state), now = new Date();
+  return analyzeFreezes(Array.from({ length: 365 }, (_, i) => info(addDays(now, i - 365)).percentage), info(now).percentage);
+}
+
+/** Strict, like the phone: today below 100% means 0. Freeze days keep the run alive. */
+export const currentStreak = state => streakInfo(state).streak;
 
 export function streakStats(state) {
   const info = makeDayInfo(state);
   const now = new Date();
   const first = Math.min(state.createdAt, ...state.tasks.map(t => t.createdAt), ...state.progress.map(p => fromKey(p.date).getTime()));
   const span = Math.min(365 * 5, Math.max(0, Math.round((startOfDay(now) - startOfDay(new Date(first))) / 864e5)));
-  let best = 0, run = 0, lastBreak = null;
-  const dots = [];
+  let lastBreak = null;
+  const dots = [], pcts = [];
   for (let i = span; i >= 0; i--) {
-    const d = addDays(now, -i);
-    const p = info(d).percentage;
+    const p = info(addDays(now, -i)).percentage;
     if (i < 7) dots.push(p >= 100);
-    if (p >= 100) { run++; best = Math.max(best, run); }
-    else { run = 0; if (i > 0) lastBreak = dayKey(d); }
+    pcts.push(p);
   }
-  return { current: currentStreak(state), best, lastBreak, dots };
+  const past = pcts.slice(0, -1), f = analyzeFreezes(past, pcts[pcts.length - 1]);
+  past.forEach((p, i) => { if (p < 100 && !f.frozen.has(i)) lastBreak = dayKey(addDays(now, i - span)); });   // a frozen day broke nothing
+  return { current: currentStreak(state), best: f.best, lastBreak, dots };
 }
 
 export function streakTitle(strings, streak, variant = 'man') {

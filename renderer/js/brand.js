@@ -30,6 +30,8 @@ function loadFrames() {
   return loaded;
 }
 
+/** Resolves when the 90 blob frames have loaded (or failed). */
+export const framesReady = () => loadFrames();
 /** The turntable frame for a phase (0..90) - the small balls on task rows turn with the same blob. */
 export function blobFrame(phase) { loadFrames(); const img = frames[Math.floor(phase) % FRAMES]; return img && img.complete && img.naturalWidth ? img : null; }
 

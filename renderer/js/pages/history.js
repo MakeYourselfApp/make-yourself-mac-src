@@ -4,7 +4,7 @@
 import { requirePro } from '../pro.js';
 import { getState } from '../store.js';
 import { esc } from '../ui.js';
-import { makeDayInfo, startOfDay, addDays, fromKey } from '../logic.js';
+import { makeDayInfo, startOfDay, addDays, fromKey, analyzeFreezes } from '../logic.js';
 import { capsuleBars, trendChart, fitAny } from '../chart.js';
 import { openScreen } from '../screen.js';
 import { play } from '../sound.js';
@@ -53,21 +53,6 @@ function buckets(days, size) {
   }
   return out;
 }
-function trailingStreak(stats) {
-  let streak = stats.length && stats[stats.length - 1].perfect ? 1 : 0;
-  for (let i = stats.length - 2; i >= 0; i--) {
-    if (!stats[i].has) continue;
-    if (!stats[i].perfect) break;
-    streak++;
-  }
-  return streak;
-}
-function longestStreak(stats) {
-  let best = 0, run = 0;
-  for (const d of stats) { if (!d.has) continue; if (d.perfect) { run++; best = Math.max(best, run); } else run = 0; }
-  return best;
-}
-
 function sparkline(values) {
   if (values.length < 2) return '';
   const W = 300, H = 60, max = Math.max(100, ...values);
@@ -168,7 +153,9 @@ function records(s, stats) {
   const lived = stats.filter(d => d.has);
   const over = lived.filter(d => d.over).length;
   const best = lived.reduce((a, b) => (!a || b.pct > a.pct || (b.pct === a.pct && b.date > a.date) ? b : a), null);
-  const tiles = [['CURRENT STREAK', trailingStreak(stats), 'days finished in a row'], ['BEST STREAK', longestStreak(stats), 'your longest run'],
+  const fz = analyzeFreezes(stats.slice(0, -1).map(d => d.pct), stats[stats.length - 1].pct);
+  const tiles = [['CURRENT STREAK', fz.streak, 'days finished in a row'], ['BEST STREAK', fz.best, 'your longest run'],
+    ['FREEZE DAYS', fz.left, `${fz.used} used`],
     ['FULL DAYS', lived.filter(d => d.perfect).length, `of ${lived.length} days with tasks`], ['EXTRA 1% DAYS', over, `compounded to ${Math.pow(1.01, over).toFixed(2)}x`],
     ['TASKS DONE', lived.reduce((a, d) => a + d.done, 0), `${lived.reduce((a, d) => a + Math.max(0, d.total - d.done), 0)} missed`],
     ['BEST DAY', best ? pct(best.pct) : '—', best ? short(best.date) : '']];

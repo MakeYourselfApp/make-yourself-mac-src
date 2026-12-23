@@ -225,7 +225,7 @@ textarea.field { height: auto; min-height: 96px; padding: 14px 16px; resize: ver
 /* ---------- Sheets (the phone's WhiteBlurDialog) ---------- */
 #sheet-layer { position: fixed; inset: 0; z-index: 80; display: none; }
 #sheet-layer.on { display: block; }
-#sheet-layer .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); backdrop-filter: blur(14px); opacity: 0; transition: opacity .3s ease; }
+#sheet-layer .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s ease; }
 #sheet-layer.show .scrim { opacity: 1; }
 .sheet {
   position: absolute; left: 50%; top: 50%; width: min(560px, calc(100vw - 48px)); max-height: calc(100vh - 120px); overflow: auto;
@@ -241,7 +241,7 @@ textarea.field { height: auto; min-height: 96px; padding: 14px 16px; resize: ver
 .sheet .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
 /* A bare sheet (the phone's AddTaskDialog): no card, the words sit on the blurred page itself. */
 .sheet.bare { background: transparent; border: 0; box-shadow: none; padding: 8px 4px; overflow: visible; }
-#sheet-layer:has(.sheet.bare) .scrim { background: color-mix(in srgb, var(--bg) 74%, transparent); backdrop-filter: blur(22px); }
+#sheet-layer:has(.sheet.bare) .scrim { background: color-mix(in srgb, var(--bg) 74%, transparent); backdrop-filter: blur(10px); }
 .at { display: flex; flex-direction: column; font-size: 20px; }
 /* One line, as on the phone: ADD TASK on the left, REMIND and TODAY on the right - all the same
    plain capitals; then NAME, DESCRIPTION, and CREATE in the middle underneath. */
@@ -399,7 +399,7 @@ textarea.field { height: auto; min-height: 96px; padding: 14px 16px; resize: ver
    (no bounce), and a hairline that drains over the 5 seconds. */
 #toast.action {
   background: rgba(0, 0, 0, .62); color: #fff; border: 1px solid rgba(255, 255, 255, .2);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .7);
   transition: transform .34s cubic-bezier(.22, 1, .36, 1), opacity .26s ease;
   overflow: hidden; will-change: transform, opacity;
@@ -459,7 +459,7 @@ html.page-drag, html.page-drag * { cursor: grabbing !important; user-select: non
 
 /* ---------- Pickers (js/pickers.js): the phone's clock and calendar ---------- */
 .pk-layer { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; }
-.pk-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(16px); opacity: 0; transition: opacity .22s ease; }
+.pk-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(8px); opacity: 0; transition: opacity .22s ease; }
 .pk-panel { position: relative; background: var(--bg); border: 1px solid var(--card-edge); border-radius: 30px; padding: 26px 28px 16px; opacity: 0; transform: scale(.94); transition: opacity .2s ease, transform .35s cubic-bezier(.25, 1.35, .45, 1); }
 .pk-layer.show .pk-scrim { opacity: 1; }
 .pk-layer.show .pk-panel { opacity: 1; transform: none; }

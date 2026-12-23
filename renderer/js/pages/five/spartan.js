@@ -20,7 +20,7 @@ import {
   F, sod, addDaysMs, calDow, WEEK_DAYS, PERIOD_LABEL, GOAL_DELTA, rangeFor, dayTotals, summarise, streakDays, consistencyPercent, planFor, planForWeekday,
   planItemDone, weekBars, records, fuelSummary, insight, sessionTotals, lastSetFor, setName, maintenanceKcal, targetKcal, burnKcal, setVolumeGrams,
   weightTrendGramsPerWeek, acwrHundredths, acwrVerdict, race, energyBalance, consistencyDays, dots, DOTS_TIERS, DOTS_MAX, disciplineOf,
-  EXERCISE_SEEDS, FOOD_SEEDS, GLYPH_CHOICES
+  EXERCISE_SEEDS, FOOD_SEEDS, GLYPH_CHOICES, trainingTasks, taskMatches
 } from './sport-model.js';
 
 let view = 'today';
@@ -142,10 +142,10 @@ function sleepCard() {
 // ================================================================== the lenses
 function buildToday() {
   const l = log(), t = dayTotals(l, selectedDay);
-  const plan = planFor(l, selectedDay);
+  const plan = planFor(l, selectedDay), byTask = trainingTasks(getState(), l);
   const out = [heroCard(t, false), weekCard(),
     group('g:plan', F.longDay(selectedDay), plan.map(p => {
-      const d = disciplineOf(l, p.disciplineId), done = planItemDone(l, p, selectedDay);
+      const d = disciplineOf(l, p.disciplineId), done = planItemDone(l, p, selectedDay) || taskMatches(byTask, l, p, selectedDay);
       return { kind: 'todayplan', id: p.id, glyph: glyphHtml(d), title: p.title || d?.name || '', subtitle: planSubtitle(p), tick: done ? 'done' : 'open', dimmed: done };
     }), { eyebrow: 'PLANNED', action: 'PLAN', actionKey: 'toplan', empty: 'Nothing planned for this day. Rest is a plan too.' }),
     group('g:sessions', 'Training', t.sessions.map(sessionRow), { eyebrow: 'DONE', value: t.trainedMinutes > 0 ? F.duration(t.trainedMinutes * 60) : '', action: '+ ADD', actionKey: 'addsession', empty: 'Nothing logged yet. Click a planned line above to start it with everything already filled in.' }),

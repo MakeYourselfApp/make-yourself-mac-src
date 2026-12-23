@@ -64,7 +64,7 @@ export function clock(id, layer) {
   const addMinutes = n => {
     if (n <= minutes) return;
     const d = n - minutes; minutes = n;
-    update(s => { const b = bookOf(s, id); if (b) b.timeInvestedMinutes = (b.timeInvestedMinutes | 0) + d; }, { silent: true });
+    update(s => { const b = bookOf(s, id); if (b) b.timeInvestedMinutes = (b.timeInvestedMinutes | 0) + d; if (id === null) s.prefs.bibleMinLaptop = (s.prefs.bibleMinLaptop | 0) + d; }, { silent: true });
   };
   const timer = setInterval(() => {
     if (!layer.isConnected) return stop();

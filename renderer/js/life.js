@@ -7,6 +7,7 @@ import { openScreen } from './screen.js';
 import { radarChart } from './chart.js';
 import { isPro, requirePro } from './pro.js';
 import { makeDayInfo, addDays, startOfDay } from './logic.js';
+import { planFor, planItemDone, trainingTasks, taskMatches } from './pages/five/sport-model.js';
 
 const cap = v => Math.max(0, Math.min(100, Math.round(v)));
 
@@ -21,7 +22,13 @@ export function lifeAreas(s, back = 0) {
   const info = makeDayInfo(s);
   const lived = days.map(info).filter(d => d.totalTasks > 0);
   const training = s.sport.sessions || [];
-  const planned = new Set((s.sport.plan || []).filter(p => p.active !== false && p.disciplineId).map(p => p.dayOfWeek)).size || 3;
+  const byTask = trainingTasks(s, s.sport);
+  const trained = [...training.map(x => x.dateMillis), ...byTask.map(x => x[0])];
+  let planned = 0, hit = 0;
+  for (const d of days) for (const item of planFor(s.sport, d.getTime())) {
+    if (planItemDone(s.sport, item, d.getTime()) || taskMatches(byTask, s.sport, item, d.getTime())) { planned++; hit++; }
+    else if (startOfDay(d) !== startOfDay()) planned++;
+  }
   const focus = s.focus.sessions || [];
   const reading = focus.filter(f => f.mode === 'Reading');
   const mind = [...(s.messages || []).map(m => m.createdAt), ...(s.ideas || []).map(p => p.updatedAt || p.createdAt), ...reading.map(f => f.endedAt)];
@@ -31,8 +38,8 @@ export function lifeAreas(s, back = 0) {
   return [
     { name: 'Tasks', pct: s.tasks.length || lived.length ? cap(lived.reduce((a, d) => a + Math.min(100, d.percentage), 0) / (lived.length || 1)) : null,
       how: 'Average of your daily tasks and habits', next: 'Finish today\'s list.' },
-    { name: 'Physical', pct: training.length ? cap(daysWith(training.map(x => x.dateMillis)) / planned * 100) : null,
-      how: `Training days out of ${planned} planned a week`, next: 'Log one training in Spartan.' },
+    { name: 'Physical', pct: trained.length ? cap(planned ? hit / planned * 100 : daysWith(trained) / 3 * 100) : null,
+      how: planned ? `${hit} of ${planned} planned trainings done` : 'Training days, goal 3 a week', next: 'Log one training in Spartan.' },
     { name: 'Mind', pct: mind.length ? cap(daysWith(mind) / 5 * 100) : null,
       how: 'Days with reading, journal or ideas, goal 5 a week', next: 'Read for 10 minutes or write one entry.' },
     { name: 'Focus', pct: deep.length ? cap(deep.filter(f => inside(f.endedAt)).reduce((a, f) => a + f.ms, 0) / (7 * 36e5) * 100) : null,

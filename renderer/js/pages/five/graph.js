@@ -26,13 +26,28 @@ function coverOf(uri) {
 }
 
 const REPEL = 9000, SPRING = 0.03, REST = 92, PULL = 0.012, DRAG = 0.8, CAM = 620;
+const MANY = 200;   // above this the graph drops its ornaments (sparks, glow, shine) and samples the forces
+
+// The small ball stands still while anything scrolls: redrawing it then made Daedalus stutter.
+let scrolledAt = 0;
+addEventListener('scroll', () => { scrolledAt = performance.now(); }, { capture: true, passive: true });
+
+let shine = null;
+function SHINE() {
+  if (shine) return shine;
+  shine = document.createElement('canvas'); shine.width = shine.height = 128;
+  const c = shine.getContext('2d'), g = c.createRadialGradient(64 - 22, 64 - 26, 6, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(0,0,0,.25)');
+  c.fillStyle = g; c.beginPath(); c.arc(64, 64, 64, 0, 6.2832); c.fill();
+  return shine;
+}
 
 function build(ideas) {
   const n0 = Math.max(1, ideas.length);
   const nodes = ideas.map((p, i) => {
     // a small ball of points: nobody starts on top of another
     const y = 1 - (i + 0.5) / n0 * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963, R = 14 + Math.cbrt(n0) * 4;
-    return { id: p.id, cover: p.coverUri || null, color: p.color || null, title: (p.title || 'Untitled').trim() || 'Untitled', words: wordCount(p), x: Math.cos(a) * r * R, y: y * R, z: Math.sin(a) * r * R, vx: 0, vy: 0, vz: 0, deg: 0, phase: i * 1.7, near: new Set() };
+    return { id: p.id, parent: p.parentId, cover: p.coverUri || null, color: p.color || null, title: (p.title || 'Untitled').trim() || 'Untitled', words: wordCount(p), x: Math.cos(a) * r * R, y: y * R, z: Math.sin(a) * r * R, vx: 0, vy: 0, vz: 0, deg: 0, phase: i * 1.7, near: new Set() };
   });
   const at = new Map(nodes.map(n => [n.id, n]));
   const seen = new Set(), edges = [];
@@ -41,7 +56,7 @@ function build(ideas) {
     if (seen.has(key) || !at.has(to)) continue;
     seen.add(key);
     const a = at.get(p.id), b = at.get(to);
-    edges.push({ a, b, inside: ideas.find(x => x.id === to)?.parentId === p.id, phase: edges.length * 0.37 });
+    edges.push({ a, b, inside: b.parent === p.id, phase: edges.length * 0.37 });
     a.deg++; b.deg++; a.near.add(b); b.near.add(a);
   }
   // a page inside a page is a smaller ball that wears its parent's colour unless it has its own
@@ -49,9 +64,11 @@ function build(ideas) {
     const par = parentOf(p, ideas), n = at.get(p.id);
     if (!par || !n) continue;
     n.sub = true;
+    // every level down is a clearly smaller ball
+    n.depth = 0; for (let x = p; x && n.depth < 5; x = parentOf(x, ideas)) if (parentOf(x, ideas)) n.depth++;
     if (!n.color) n.color = par.color || null;
   }
-  for (const n of nodes) n.r = n.sub ? 6 : 11 + Math.sqrt(n.deg) * 2.5;   // every main page is about twice a page inside
+  for (const n of nodes) n.r = n.sub ? 14 * Math.pow(0.55, n.depth) : 11 + Math.sqrt(n.deg) * 2.5;   // every main page is about twice a page inside
   shapeTargets(nodes);
   return { nodes, edges };
 }
@@ -105,15 +122,17 @@ export function graphStats(ideas) {
 
 function step(g, heat, t, tall = 1) {
   const { nodes, edges } = g;
+  // many pages: each one is pushed by an even sample of the others, about MANY of them, at their strength
+  const skip = Math.max(1, Math.ceil(nodes.length / MANY));
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
-    for (let j = i + 1; j < nodes.length; j++) {
+    for (let j = i + 1; j < nodes.length; j += skip) {
       const b = nodes[j];
       if (a.tx != null) continue;   // in a shape the figure holds them apart
       let dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 < 1) { dx = Math.cos(i + j); dy = Math.sin(i + j); dz = Math.cos(i * 3 + j); d2 = 1; }
       if (d2 > 360000) continue;
-      const f = REPEL / d2 / Math.sqrt(d2);
+      const f = REPEL * skip / d2 / Math.sqrt(d2);
       a.vx += dx * f; a.vy += dy * f; a.vz += dz * f; b.vx -= dx * f; b.vy -= dy * f; b.vz -= dz * f;
     }
   }
@@ -142,7 +161,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
   const size = () => {
     const r = canvas.getBoundingClientRect();
     // the app is zoomed (prefs.zoom): the rect is in the same units the pointer reports
-    dpr = (window.devicePixelRatio || 1); W = r.width; H = r.height;
+    dpr = Math.min(window.devicePixelRatio || 1, mini ? 1 : 2); W = r.width; H = r.height;
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
     const css = getComputedStyle(canvas); ink = css.color; font = css.fontFamily;
   };
@@ -150,8 +169,8 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
   const io = new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; }); io.observe(canvas);
 
   let yaw = 0.4, pitch = -0.28, scale = 1, userScale = 1, heat = 1, hover = null, mouse = null, drag = null, moved = false, spin = 1;
-  const born = performance.now();
-  if (!motionOn()) { for (let i = 0; i < 400; i++) step(g, 1, 0); heat = 0; }
+  const born = performance.now(), lite = g.nodes.length > (mini ? 60 : MANY);
+  if (!motionOn()) { for (let i = 0; i < (lite ? 120 : 400); i++) step(g, 1, 0); heat = 0; }
 
   /** Turn the ball and look at it from the front: each point's place on the canvas this frame. */
   const project = () => {
@@ -203,19 +222,25 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
     canvas.onclick = () => onClick?.();
   }
 
+  let drawnAt = 0;
   const draw = now => {
     if (!alive) return;
     raf = requestAnimationFrame(draw);
+    // the small ball above the pages draws 30 times a second: at full rate it made Discipline stutter
+    if (mini && now - drawnAt < 32) return;
+    // ...nor in its first half second (the page is still sliding in), nor while a scroll runs
+    if (mini && (now - born < 500 || now - scrolledAt < 200)) return;
+    const frames = mini && drawnAt ? Math.min(4, (now - drawnAt) / 16.7) : 1; drawnAt = now;
     // taken off the page for good (another tab, a new overview): stop by itself
     if (canvas.isConnected) seenAt = now; else if (now - seenAt > 1500) return stop();
     if (!W || !visible || !canvas.isConnected) return;
     const age = now - born, anim = motionOn();
     const tall = Math.max(0.6, Math.min(2.4, H / W));
-    step(g, heat, now, Math.pow(tall, 1.4));
+    if (heat > 0 || drag) step(g, heat, now, Math.pow(tall, 1.4));   // settled = no more forces to work out
     heat = Math.max(0, heat * 0.988 - 0.0004);
     // it turns by itself; a pointer resting on a page holds it still
     spin += ((hover || drag ? 0 : 1) - spin) * 0.06;
-    if (anim && !drag) yaw += 0.0022 * spin;
+    if (anim && !drag) yaw += 0.0022 * spin * frames;
     let far = 40;
     let wide = 30, high = 30;
     for (const n of g.nodes) { far = Math.max(far, Math.hypot(n.x, n.y, n.z)); wide = Math.max(wide, Math.hypot(n.x, n.z)); high = Math.max(high, Math.abs(n.y) + Math.hypot(n.x, n.z) * 0.28); }
@@ -232,7 +257,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
 
     g.edges.forEach((e, i) => {
       // each line grows out of its first page, one after another
-      const grow = anim ? Math.max(0, Math.min(1, (age - 420 - i * 28) / 620)) : 1;
+      const grow = anim && !lite ? Math.max(0, Math.min(1, (age - 420 - i * 28) / 620)) : 1;
       if (!grow) return;
       const on = lit && (e.a === lit || e.b === lit);
       const ease = 1 - Math.pow(1 - grow, 3);
@@ -241,7 +266,7 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
       ctx.globalAlpha = on ? 0.9 : lit ? 0.05 : (e.inside ? 0.5 : 0.34) * dp;
       ctx.lineWidth = on ? 1.5 : e.inside ? 1.3 : 1;
       ctx.beginPath(); ctx.moveTo(e.a.sx, e.a.sy); ctx.lineTo(x2, y2); ctx.stroke();
-      if (grow === 1 && anim && (!lit || on)) {     // the spark
+      if (grow === 1 && anim && (lite ? on : !lit || on)) {     // the spark
         const s = ((now * (e.inside ? 0.0006 : 0.00022) + e.phase) % 1.3);   // short line, quicker spark
         if (s < 1) {
           ctx.globalAlpha = (on ? 0.95 : 0.6 * dp) * Math.sin(s * Math.PI);
@@ -254,20 +279,18 @@ export function mountGraph(canvas, { mini = false, focus = null, open, onHover, 
     const labels = [], namesOn = getState().prefs.graphNames !== false;   // Names off: only the ball under the pointer gets its name
     const order = g.nodes.map((n, i) => [n, i]).sort((a, b) => b[0].d - a[0].d);   // far ones first
     for (const [n, i] of order) {
-      const pop = anim ? Math.max(0, Math.min(1, (age - i * 14) / 420)) : 1;
+      const pop = anim && !lite ? Math.max(0, Math.min(1, (age - i * 14) / 420)) : 1;
       if (!pop) continue;
       const on = !lit || n === lit || lit.near.has(n), me = n === lit, dp = depth(n.d);
-      const r = Math.max(1.6, Math.min((mini ? 12 : 46) * (n.sub ? 0.55 : 1), n.r * scale * (mini ? 1.3 : 2.1)) * (1 - Math.pow(1 - pop, 3)) * (me ? 1.35 : 1));
+      const r = Math.max(1.6, Math.min((mini ? 12 : 46) * (n.sub ? Math.pow(0.55, n.depth) : 1), n.r * scale * (mini ? 1.3 : 2.1)) * (1 - Math.pow(1 - pop, 3)) * (me ? 1.35 : 1));
       ctx.fillStyle = n.color || ink;
       const al = on ? (n.deg || me ? 1 : 0.55) * (me ? 1 : dp + 0.15) : 0.08;
       // the look he picked: a soft glow under each ball and light from above-left
-      if (!mini && on) { ctx.globalAlpha = al * 0.16; ctx.beginPath(); ctx.arc(n.sx, n.sy, r * 1.5, 0, 6.2832); ctx.fill(); }
+      if (!mini && on && !lite) { ctx.globalAlpha = al * 0.16; ctx.beginPath(); ctx.arc(n.sx, n.sy, r * 1.5, 0, 6.2832); ctx.fill(); }
       ctx.globalAlpha = al;
       ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill();
-      if (r > 3) {
-        const gr = ctx.createRadialGradient(n.sx - r * 0.35, n.sy - r * 0.4, r * 0.1, n.sx, n.sy, r);
-        gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(0,0,0,.25)');
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill();
+      if (r > (lite ? 7 : 3)) {
+        ctx.drawImage(SHINE(), n.sx - r, n.sy - r, r * 2, r * 2);   // one picture of the light, not a gradient per ball per frame
         if (n.sub) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill(); }   // a page inside: a shade darker
       }
       const im = !mini && r > 8 && on ? coverOf(n.cover) : null;

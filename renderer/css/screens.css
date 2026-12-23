@@ -13,11 +13,6 @@
 .dt-num b { font-size: 40px; font-weight: 400; letter-spacing: -.03em; line-height: 1; }
 .dt-num span { font-size: 17px; color: var(--ink-2); }
 button.dtile:hover { border-color: var(--line-2); }
-.dash-list { margin-top: 10px; }
-.dash-group { margin-top: 14px; }
-.dash-group .eyebrow { display: block; margin-bottom: 2px; }
-.dash-list .task-row { padding: 10px 0; }
-.dash-list .task-name { font-size: 16px; }
 .dash-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; color: var(--ink-3); font-size: 15px; }
 .textbtn.dim { color: var(--ink-3); }
 .textbtn.dim:hover { color: var(--ink); }
@@ -154,6 +149,8 @@ button.dtile:hover { border-color: var(--line-2); }
 .intro-word { position: absolute; left: 0; right: 0; bottom: 17vh; text-align: center; font-size: clamp(34px, 5.4vw, 86px); font-weight: 700; letter-spacing: .06em; color: #fff; white-space: nowrap; }
 .intro-word i { display: inline-block; font-style: normal; opacity: 0; transform: translateY(60%) rotate(6deg); filter: blur(8px); transition: opacity .5s ease, transform .9s cubic-bezier(.16, 1, .3, 1), filter .6s ease; transition-delay: calc(var(--i) * 45ms); }
 .intro.word-in .intro-word i { opacity: 1; transform: none; filter: none; }
+/* The update (updateshow.js): above everything, the lock screen included. */
+.update-show { z-index: 2147483000; cursor: default; }
 .intro-sub { position: absolute; left: 0; right: 0; bottom: calc(17vh - 38px); text-align: center; font-size: 13px; letter-spacing: .32em; color: rgba(255, 255, 255, .55); opacity: 0; transition: opacity .6s ease .5s; }
 .intro.word-in .intro-sub { opacity: 1; }
 
@@ -679,7 +676,7 @@ button.rd-state:hover { color: var(--ink); text-decoration: underline; text-unde
 .tasks .task-name .due { font-size: 16px; }
 .tasks .task-section h2 { font-size: 22px; }
 .add-bar { position: sticky; bottom: 0; z-index: 2; margin-top: auto; display: flex; justify-content: center; padding: 26px 0 10px; overflow: clip;
-  background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   -webkit-mask-image: linear-gradient(transparent, #000 38%); mask-image: linear-gradient(transparent, #000 38%); }
 .add-bar .add-plus { position: static; margin: 0; background: transparent; }
 .add-bar .add-plus:hover { background: transparent; transform: scale(1.12); }
@@ -747,7 +744,7 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
 /* The + blur, softer (2026-10-12, his note: "too sharp"): a wide disc that is strongest at the +
    and thins out to nothing, the phone's way - no edge anywhere. */
 .add-bar { padding: 0; margin-bottom: -6px; }
-.add-bar .add-plus { width: 168px; height: 150px; padding-bottom: 8px; background: color-mix(in srgb, var(--bg) 58%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+.add-bar .add-plus { width: 168px; height: 150px; padding-bottom: 8px; background: color-mix(in srgb, var(--bg) 58%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   -webkit-mask-image: radial-gradient(closest-side, #000 18%, rgba(0,0,0,.55) 48%, transparent 96%); mask-image: radial-gradient(closest-side, #000 18%, rgba(0,0,0,.55) 48%, transparent 96%); }
 .add-bar .add-plus:hover { background: color-mix(in srgb, var(--bg) 58%, transparent); transform: scale(1.06); }
 .add-bar { bottom: -36px; margin-bottom: 0; }
@@ -842,7 +839,7 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
 .jp-wave i:nth-child(2) { height: 75%; } .jp-wave i:nth-child(3) { height: 100%; } .jp-wave i:nth-child(4) { height: 60%; } .jp-wave i:nth-child(5) { height: 30%; }
 .jp-board { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 6; margin-top: 8px; max-height: min(58vh, 560px); overflow-y: auto; padding: 14px;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: start; border: 1px solid var(--line-2); border-radius: 22px;
-  background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+  background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 .j-pinned.open .jp-board { display: grid; animation: jpIn .32s cubic-bezier(.16, 1, .3, 1); }
 @keyframes jpIn { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
 .jp-card { display: flex; flex-direction: column; gap: 9px; padding: 8px; border: 1px solid var(--card-edge); border-radius: 16px; cursor: pointer; transition: border-color .2s ease, transform .25s cubic-bezier(.16, 1, .3, 1); }
@@ -876,7 +873,7 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
 /* Aurelius pins: ONE capsule floating over the top of the chat - no row of its own. */
 .j-pinned { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; max-width: min(460px, 86%); border: 0; }
 .jp-cap { display: flex; align-items: center; gap: 10px; height: 40px; max-width: 100%; padding: 0 8px 0 6px; border: 1px solid var(--line-2); border-radius: 99px; font-size: 14.5px; color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); transition: border-color .2s ease, transform .3s cubic-bezier(.16, 1, .3, 1); }
+  background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); transition: border-color .2s ease, transform .3s cubic-bezier(.16, 1, .3, 1); }
 .jp-cap:hover { border-color: var(--ink-3); }
 .jp-cap:active { transform: scale(.97); }
 .jp-cap > .jp-pin { margin: 0 2px 0 10px; flex: none; }
@@ -922,7 +919,7 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
 /* Recording a voice note: the phone's overlay - the app dark and blurred, the meter in the middle
    at the phone's own measures (a 364 x 170 view, 20 px lines). */
 .rec-overlay { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
-  background: color-mix(in srgb, var(--bg) 50%, transparent); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); animation: fade .12s ease; }
+  background: color-mix(in srgb, var(--bg) 50%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); animation: fade .12s ease; }
 .rec-overlay canvas { width: 364px; height: 170px; }
 .ro-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ro-hint { font-size: 13px; color: var(--ink-2); letter-spacing: .04em; }
@@ -1035,7 +1032,7 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
    the window's edge; the messages pass behind the title and the tabs, which carry their own ground. */
 .j-fade.top { height: var(--edge, 60px); background: linear-gradient(var(--bg), transparent); }
 .j-fade.bot { height: calc(var(--bar-h, 0px) + var(--edge, 60px)); background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 90%, transparent) var(--edge, 60px), var(--bg) calc(var(--edge, 60px) + 30%)); }
-.five:has(> .five-body[data-tab="aurelius"]) > .five-tabs { background: color-mix(in srgb, var(--bg) 66%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.five:has(> .five-body[data-tab="aurelius"]) > .five-tabs { background: color-mix(in srgb, var(--bg) 66%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 .five:has(> .five-body[data-tab="aurelius"]) > .five-head { text-shadow: 0 0 6px var(--bg), 0 0 18px var(--bg), 0 0 34px var(--bg); pointer-events: none; }
 /* a voice note hugs the right edge like everything else, whatever its name is */
 .j-audio { min-width: 0; align-items: flex-end; }
@@ -1065,7 +1062,7 @@ html[data-style="glass"] .add-bar .add-plus { background: transparent; }
   display: flex; pointer-events: none; container-type: inline-size; }
 .j-pinned:empty { display: none; }
 .jp-cap { pointer-events: auto; height: 100%; max-width: min(100%, 470px); gap: 12px; padding: 0 20px 0 8px; border: 1px solid var(--card-edge); font-size: 14px; color: var(--ink-2);
-  background: color-mix(in srgb, var(--bg) 38%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--bg) 38%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   transition: color .25s ease, border-color .25s ease, transform .3s cubic-bezier(.16, 1, .3, 1); }
 .jp-cap:hover { color: var(--ink); border-color: var(--line-2); }
 .jp-cap > .jp-pin { width: 6px; height: 6px; margin: 0 0 0 14px; box-shadow: none; background: var(--ink); }
@@ -1132,7 +1129,7 @@ button.bpage:hover { border-color: var(--ink-3); transform: translateX(3px); }
 .jp-cap .jp-text { text-align: left; }
 .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs::before { content: ''; position: absolute; z-index: -1; inset: -7px -7px calc(-7px - var(--pin-slab, 0px)) -7px; border-radius: 32px;
-  background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   transition: inset .45s cubic-bezier(.16, 1, .3, 1); pointer-events: none; }
 [data-look="pro"] .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs::before { border-radius: 18px; }
 /* the pin's place among the pins, and a hair of a seam where the two capsules meet */
@@ -1331,7 +1328,7 @@ button.dgb-hub:hover b { text-decoration: underline; text-underline-offset: 3px;
 .screen.viewer { inset: 0; }
 .screen.viewer .vw-top { top: 50px; }
 .screen.viewer img { -webkit-user-drag: none; user-select: none; }
-html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(40px) saturate(140%); backdrop-filter: blur(40px) saturate(140%); }
+html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(9px) saturate(140%); backdrop-filter: blur(9px) saturate(140%); }
 
 /* 2026-10-23 b: PROGRESSIVE BLUR at both ends of the chat. The fades only tint now; the blur is three
    stacked layers, each stronger and reaching less far - so at the top it grows the higher you go,
@@ -1343,7 +1340,7 @@ html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webki
 .j-pb b { position: absolute; inset: 0; }
 .j-pb b:nth-child(1) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); --m: #000 0%, #000 45%, transparent 100%; }
 .j-pb b:nth-child(2) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); --m: #000 0%, #000 25%, transparent 70%; }
-.j-pb b:nth-child(3) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); --m: #000 0%, transparent 40%; }
+.j-pb b:nth-child(3) { -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); --m: #000 0%, transparent 40%; }
 .j-pb.top b { -webkit-mask-image: linear-gradient(to bottom, var(--m)); mask-image: linear-gradient(to bottom, var(--m)); }
 .j-pb.bot b { -webkit-mask-image: linear-gradient(to top, var(--m)); mask-image: linear-gradient(to top, var(--m)); }
 /* PRO / FREE: the capitals sit dead centre (2026-10-24 - he saw less room above than below, and he
@@ -1381,13 +1378,13 @@ html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webki
 .j-pb.top b:nth-child(3) { --m: #000 0%, transparent 45%; }
 .j-fade.top { display: block; height: 150px; background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), color-mix(in srgb, var(--bg) 30%, transparent) 40%, color-mix(in srgb, var(--bg) 10%, transparent) 72%, transparent); }
 .five:has(> .five-body[data-tab="aurelius"]) > .five-head { width: fit-content; max-width: 100%; padding: 8px 22px; margin-bottom: 8px; border: 1px solid var(--line-2); border-radius: 24px; text-shadow: none;
-  background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); }
+  background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 
 /* 2026-12-04: the pinned pages stand in the top row between Back and the page buttons - black frosted
    capsules, no grey slab at the foot of the page. */
 .ip-top .ip-strip { flex: 1 1 0; min-width: 0; height: 44px; align-items: center; padding: 0 14px; border: 0; }
 .ip-top .ip-strip.on + .ip-gap { display: none; }
-.ip-top .ip-chip { height: 36px; background: rgba(0, 0, 0, .55); color: #fff; border-color: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.ip-top .ip-chip { height: 36px; background: rgba(0, 0, 0, .55); color: #fff; border-color: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 .ip-top .ip-chip.on { border-color: rgba(255, 255, 255, .7); }
 
 /* Page guides (js/coach.js): a dim wash with a hole round the control, and a card with an arrow. */
@@ -1402,3 +1399,19 @@ html[data-style="glass"] .screen.viewer { background: rgba(0, 0, 0, .45); -webki
 .coach-row span { margin-right: auto; font-size: 12px; opacity: .5; }
 .coach .coach-card .coach-skip { color: #111; opacity: .55; }
 .coach .coach-card .coach-next { background: #111; color: #fff; border-color: #111; }
+
+/* a page inside a page: the phone's card (item_idea_block_link) */
+.bpage { display: flex; align-items: center; gap: 12px; width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 8px 8px; background: transparent; text-align: left; }
+.bpage .bpage-ic { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; border-radius: 10px; border: 1px solid var(--line); }
+.bpage span { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bpage em { display: none; }
+.bpage::after { content: '\2197'; flex: 0 0 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; }
+/* the tile holds the phone's ring-and-dot mark (ic_subpage) */
+.bpage .bpage-ic::before { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -8.6px 0 0 -8.6px; border: 1.6px solid currentColor; border-radius: 50%; }
+.bpage .bpage-ic::after, .bpage .bpage-ic.in::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: currentColor; }
+
+/* many pages: each card is laid out on its own and the board is one layer - scrolling it no longer repaints every card
+   (measured with 290 cards: 32-63 fps before, ~100 after) */
+.dg-map { will-change: transform; }
+.dg-map .mp-node { contain: layout style; }
+.dg-map .mp-node > .dg-card { content-visibility: auto; }

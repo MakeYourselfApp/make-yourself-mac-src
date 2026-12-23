@@ -28,6 +28,19 @@ async function books() { return index || (index = await (await fetch(DIR + 'inde
 async function book(entry) { return cache[entry.id] || (cache[entry.id] = await (await fetch(DIR + entry.file)).json()); }
 
 export const bibleOn = () => !!getState().prefs.bible;
+/** What Socrates' Results adds for the Bible: pages of the chapters read (275 words a page, the phone's figure) and the time, both devices. */
+export async function bibleTotals() {
+  const read = getState().prefs.bibleRead || {};
+  let words = 0, chapters = 0;
+  for (const e of await books()) {
+    const have = read[e.id] || [];
+    if (!have.length) continue;
+    const bk = await book(e);
+    for (const c of have) { chapters++; words += (bk.chapters[c] || []).join(' ').split(' ').length; }
+  }
+  const p = getState().prefs;
+  return { chapters, pages: Math.round(words / 275), minutes: (p.bibleMinLaptop | 0) + (p.bibleMinPhone | 0) };
+}
 const readOf = () => getState().prefs.bibleRead || {};
 const placeOf = () => { const m = /^([0-9A-Z]{3}):(\d{1,3})$/.exec(getState().prefs.biblePlace || ''); return m ? { code: m[1], ch: +m[2] } : null; };
 const setPlace = (code, ch) => update(s => { s.prefs.biblePlace = `${code}:${ch}`; });

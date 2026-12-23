@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('desktop', {
   version: () => ipcRenderer.invoke('app:version'),
   updateReady: () => ipcRenderer.invoke('app:update-ready'),
   installUpdate: () => ipcRenderer.invoke('app:install-update'),
+  // The update as one movement (renderer/js/updateshow.js, main.js "The update bridge").
+  updatePrepare: (pack) => ipcRenderer.invoke('update:prepare', pack),
+  updateGo: () => ipcRenderer.invoke('update:go'),
+  updateWelcome: () => ipcRenderer.invoke('update:welcome'),
+  bridgeDone: () => ipcRenderer.send('update:bridge-done'),
   pickFile: (filters) => ipcRenderer.invoke('app:pick-file', filters),
   saveBook: () => ipcRenderer.invoke('book:save-epub'),
   pickBookFile: () => ipcRenderer.invoke('book:pick-file'),
@@ -90,7 +95,7 @@ contextBridge.exposeInMainWorld('desktop', {
     }
   },
   on: (channel, fn) => {
-    if (!['navigate', 'quick-capture', 'resume', 'blocked', 'update-ready', 'update-busy'].includes(channel)) return;
+    if (!['navigate', 'quick-capture', 'resume', 'blocked', 'update-ready', 'update-busy', 'update-start'].includes(channel)) return;
     ipcRenderer.on(channel, (_e, ...args) => fn(...args));
   }
 });

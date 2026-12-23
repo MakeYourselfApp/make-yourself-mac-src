@@ -7,10 +7,10 @@ import { spin, shake, countUp } from '../../motion.js';
 import { tombstone } from '../../sync.js';
 import { requirePro, FREE, isPro } from '../../pro.js';
 import { giftCard, openGiftBook, isGiftTwin, GIFT_COVER } from './bookgift.js';
-import { bibleOn, bibleCardHtml, openBible } from './bible.js';
+import { bibleOn, bibleCardHtml, openBible, bibleTotals } from './bible.js';
 import { openBookFile, epubInfo, pdfInfo } from './reader.js';
 import { openMarks } from './marks.js';
-import { capsuleBars } from '../../chart.js';
+import { openScreen } from '../../screen.js';
 
 let filter = 'all';
 let picked = null;   // Set of book ids while selecting (the phone's long-press), else null
@@ -113,10 +113,11 @@ function logReading(book) {
           <label class="row press" style="cursor:pointer;margin-left:18px" data-t="isFavorite"><span class="switch ${book.isFavorite ? 'on' : ''}"></span><span>Favourite</span></label>
         </div>
       </div>
-      <div class="actions"><button class="btn ghost" data-act="edit" style="margin-right:auto">Edit</button>${book.file ? '<button class="btn" data-act="open">Open book</button>' : ''}<button class="btn ghost" data-act="cancel">Close</button><button class="btn solid" data-act="save">Log reading</button></div>`;
+      <div class="actions"><button class="btn ghost" data-act="edit" style="margin-right:auto">Edit</button><button class="btn ghost" data-act="stats">Statistics</button>${book.file ? '<button class="btn" data-act="open">Open book</button>' : ''}<button class="btn ghost" data-act="cancel">Close</button><button class="btn solid" data-act="save">Log reading</button></div>`;
     const flags = { isRead: book.isRead, isFavorite: book.isFavorite };
     el.querySelectorAll('[data-t]').forEach(l => l.onclick = () => { flags[l.dataset.t] = !flags[l.dataset.t]; l.querySelector('.switch').classList.toggle('on'); });
     el.querySelector('[data-act="edit"]').onclick = () => { close(); editBook(book); };
+    el.querySelector('[data-act="stats"]').onclick = () => { close(); bookStats(book); };
     el.querySelector('[data-act="open"]')?.addEventListener('click', () => { close(); openBookFile(book.id); });
     el.querySelector('[data-act="cancel"]').onclick = () => { update(x => Object.assign(x.books.find(y => y.id === book.id), flags)); close(); };
     const save = () => {
@@ -147,10 +148,36 @@ async function deleteBooks(ids) {
   return true;
 }
 
+/** Statistics for one ordinary book - the same cards the Bible home has: ring, tiles, pace, map, outlook. */
+function bookStats(book) {
+  const total = book.totalPages | 0, read = Math.max(0, book.pagesRead | 0), mins = Math.max(0, book.timeInvestedMinutes | 0);
+  const share = book.isRead ? 100 : total ? Math.min(100, 100 * read / total) : 0;
+  const days = Math.max(1, Math.ceil((Date.now() - (book.createdAt || Date.now())) / 86400000));
+  const perDay = read / days, perHour = mins > 0 ? read * 60 / mins : 0;
+  const left = total ? Math.max(0, total - read) : 0;
+  const eta = !book.isRead && left > 0 && perDay > 0 ? Math.ceil(left / perDay) : 0;
+  const card = (label, body, aside = '') => `<section class="bs-card"><header><span>${label}</span><span>${aside}</span></header>${body}</section>`;
+  const tile = (big, label) => `<div class="bs-tile"><b>${big}</b><span>${label}</span></div>`;
+  const slices = 60;
+  const map = `<div style="display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin-top:6px">${Array.from({ length: slices }, (_, i) =>
+    `<i style="aspect-ratio:1;border-radius:3px;border:1px solid var(--line);background:${(i + 1) / slices * 100 <= share + 0.001 ? '#fff' : 'transparent'}"></i>`).join('')}</div>`;
+  openSheet((el, close) => {
+    el.innerHTML = `<div class="br">
+      <div class="eyebrow">STATISTICS</div><div class="br-head">${esc(book.name)}</div>
+      ${card('PROGRESS', `<div class="bs-ring" style="--p:${share}"><div><b>${share < 10 && share > 0 ? share.toFixed(1) : Math.round(share)}%</b><span>${book.isRead ? 'FINISHED' : 'READ'}</span></div></div>`)}
+      <div class="bs-tiles" style="margin-top:12px">${tile(total ? `${read} / ${total}` : read, 'PAGES READ')}${tile(fmtMin(mins), 'TIME READ')}${tile(perHour ? Math.round(perHour) : '–', 'PAGES / HOUR')}${tile(days, 'DAYS WITH IT')}</div>
+      <div style="margin-top:12px">${card('MAP', map, total ? `${left} LEFT` : '')}</div>
+      <div style="margin-top:12px">${card('OUTLOOK', `<div class="bs-note">${book.isRead ? 'Finished.' : eta ? `About ${eta} day${eta > 1 ? 's' : ''} to the end at ${perDay < 10 ? perDay.toFixed(1) : Math.round(perDay)} pages a day.` : total ? 'Log some pages to see the forecast.' : 'Open the book file once and its page count appears here.'}</div>`)}</div>
+      <div class="actions"><button class="btn solid" data-v>Close</button></div></div>`;
+    el.querySelector('[data-v]').onclick = () => close();
+  }, { width: 560 });
+}
+
 /** Book Options - the phone's double-tap on a cover; here a right-click. */
 function bookMenu(book, at, rerender) {
   popMenu(at, `<div class="dp-h">BOOK OPTIONS</div>
     ${book.file ? '<button class="dp-row" data-o="open">Open book</button>' : ''}
+    <button class="dp-row" data-o="stats">Statistics</button>
     <button class="dp-row" data-o="edit">Edit</button>
     <button class="dp-row" data-o="pages">Edit Pages Read</button>
     <button class="dp-row" data-o="time">Edit Time Invested (minutes)</button>
@@ -162,6 +189,7 @@ function bookMenu(book, at, rerender) {
       close();
       const o = b.dataset.o;
       if (o === 'open') openBookFile(book.id);
+      if (o === 'stats') bookStats(book);
       if (o === 'edit') editBook(book);
       if (o === 'pages') setField(book, 'pagesRead', 'Edit Pages Read', 'how many pages?');
       if (o === 'time') setField(book, 'timeInvestedMinutes', 'Edit Time Invested (minutes)', "time i'm typing (minutes)");
@@ -174,37 +202,91 @@ function bookMenu(book, at, rerender) {
 }
 
 /** Books · Results: the totals, then where the time and the pages actually went (top five). */
-function results() {
+async function results() {
+  const bible = bibleOn() ? await bibleTotals() : { chapters: 0, pages: 0, minutes: 0 };
   const books = getState().books;
   const read = books.filter(b => b.isRead).length;
-  const pages = books.reduce((a, b) => a + Math.max(0, b.pagesRead), 0);
-  const mins = books.reduce((a, b) => a + Math.max(0, b.timeInvestedMinutes), 0);
-  const reading = books.filter(b => !b.isRead && b.pagesRead >= 1).length;
+  const pages = books.reduce((a, b) => a + Math.max(0, b.pagesRead), 0) + bible.pages;
+  const mins = books.reduce((a, b) => a + Math.max(0, b.timeInvestedMinutes), 0) + bible.minutes;
+  const reading = books.filter(b => !b.isRead && b.pagesRead >= 1).length + (bible.chapters ? 1 : 0);
   const liked = books.filter(b => b.isFavorite).length;
-  const label = b => { const w = (b.name || 'Book').trim().split(' ')[0] || 'Book'; return w.length > 8 ? w.slice(0, 7) + '…' : w; };
-  // 2D capsules, the phone's CapsuleBarChartView (chart.js) - the old columns read as 3D blocks.
-  const bars = (list, val, txt) => capsuleBars({ bars: list.map((b, i) => ({ label: label(b), value: val(b), text: txt(b), hi: i === 0 })), height: 170 });
-  const byTime = books.filter(b => b.timeInvestedMinutes > 0).sort((a, b) => b.timeInvestedMinutes - a.timeInvestedMinutes).slice(0, 5);
-  const byPages = books.filter(b => b.pagesRead > 0).sort((a, b) => b.pagesRead - a.pagesRead).slice(0, 5);
-  openSheet((el, close) => {
-    el.innerHTML = `<div class="br">
+  const all = bible.chapters ? [...books, { name: 'Bible', pagesRead: bible.pages, timeInvestedMinutes: bible.minutes }] : books;
+  // Top four by pages, the rest as one row, so it always fits (the phone's BooksResultsView).
+  let rows = all.filter(b => b.pagesRead > 0 || b.timeInvestedMinutes > 0)
+    .sort((a, b) => b.pagesRead * 100 + b.timeInvestedMinutes - a.pagesRead * 100 - a.timeInvestedMinutes)
+    .map(b => ({ name: (b.name || 'Book').trim(), pages: Math.max(0, b.pagesRead), min: Math.max(0, b.timeInvestedMinutes) }));
+  if (rows.length > 5) rows = [...rows.slice(0, 4), { name: `+${rows.length - 4}`, pages: rows.slice(4).reduce((a, r) => a + r.pages, 0), min: rows.slice(4).reduce((a, r) => a + r.min, 0) }];
+  const pro = isPro();
+  const sum = Math.max(1, rows.reduce((a, r) => a + r.pages, 0));
+  // Pro: one dense screen from the dated "Reading" Focus sessions (the phone's BooksProView).
+  const midnight = ms => new Date(ms).setHours(0, 0, 0, 0);
+  const sessions = (getState().focus.sessions || []).filter(x => (x.mode || '').toLowerCase() === 'reading');
+  const days = new Array(112).fill(0);
+  for (const x of sessions) { const ago = Math.round((midnight(Date.now()) - midnight(x.endedAt)) / 864e5); if (ago >= 0 && ago < days.length) days[ago] += x.ms; }
+  let streak = 0;
+  for (let i = days[0] ? 0 : 1; i < days.length && days[i]; i++) streak++;
+  const read30 = days.slice(0, 30).filter(Boolean).length;
+  const span = ms => fmtMin(Math.floor(ms / 60000));
+  const proPage = () => {
+    const figures = [['PAGES', pages], ['TIME', fmtMin(mins)], ['FINISHED', read], ['READING', reading],
+      ['DAY STREAK', streak], ['DAYS OF 30', read30], ['PER READ DAY', span(read30 ? days.slice(0, 30).reduce((a, b) => a + b, 0) / read30 : 0)],
+      ['LONGEST SIT', span(Math.max(0, ...sessions.map(x => x.ms)))]];
+    const last = days.slice(0, 30).reverse(), peak = Math.max(60000, ...last);
+    const px = i => i / 29 * 1000, py = i => 190 - last[i] / peak * 170;
+    let d = `M0 ${py(0)}`;
+    for (let i = 1; i < 30; i++) { const m = (px(i - 1) + px(i)) / 2; d += ` C${m} ${py(i - 1)} ${m} ${py(i)} ${px(i)} ${py(i)}`; }
+    const week = days.slice(0, 7).reduce((a, b) => a + b, 0), before = days.slice(7, 14).reduce((a, b) => a + b, 0);
+    const change = before ? ` ${week >= before ? '+' : ''}${Math.round((week - before) * 100 / before)}%` : '';
+    const weekday = (new Date().getDay() + 6) % 7, most = Math.max(60000, ...days);
+    let squares = '';
+    for (let col = 0; col < 16; col++) for (let r = 0; r < 7; r++) {
+      const ago = (15 - col) * 7 + (weekday - r);
+      if (ago >= 0) squares += `<rect x="${col * 18}" y="${r * 18}" width="14" height="14" rx="3" fill="currentColor" fill-opacity="${days[ago] ? 0.3 + 0.7 * days[ago] / most : 0.09}"><title>${span(days[ago])}</title></rect>`;
+    }
+    return `<div class="br-pro">
       <div class="eyebrow">RESULTS</div>
+      <div class="bp-card bp-figs">${figures.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="bp-mid">
+        <div class="bp-card bp-curve"><div class="bp-h"><span>LAST 30 DAYS</span><b data-day>${span(week)} this week${change}</b></div>
+          <svg viewBox="0 0 1000 200" preserveAspectRatio="none"><defs><linearGradient id="bpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0 20H1000M0 105H1000M0 190H1000" stroke="currentColor" stroke-opacity=".1" fill="none" vector-effect="non-scaling-stroke"/>
+          <path d="${d} L1000 190 L0 190Z" fill="url(#bpg)"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/><path data-mark stroke="currentColor" stroke-opacity=".4" fill="none" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="bp-card bp-grid"><div class="bp-h"><span>16 WEEKS</span></div><svg viewBox="0 0 284 122">${squares}</svg></div>
+      </div>
+      <div class="bp-card bp-books">${rows.map(r => `<div><b>${esc(r.name)}</b><span>${r.pages} pages · ${fmtMin(r.min)}</span><em>${Math.round(r.pages / sum * 100)}%</em></div>`).join('') || '<p class="muted">Add a book and log some pages.</p>'}</div>
+    </div>`;
+  };
+  openScreen(el => {
+    el.innerHTML = pro ? proPage() : `<div class="br-page">
+      <div><div class="eyebrow">RESULTS</div>
       <div class="br-head">${read} ${read === 1 ? 'book' : 'books'}</div>
-      <div class="muted">read to the end, out of ${books.length} on the shelf</div>
+      <div class="muted">read to the end, out of ${books.length} on the shelf</div></div>
       <div class="br-tiles">
         <div class="br-tile"><b data-count="${pages}">${pages}</b><span>PAGES READ</span></div>
         <div class="br-tile"><b>${fmtMin(mins)}</b><span>TIME INVESTED</span></div>
         <div class="br-tile"><b data-count="${reading}">${reading}</b><span>READING NOW</span></div>
         <div class="br-tile"><b data-count="${liked}">${liked}</b><span>LIKED</span></div>
       </div>
-      ${byTime.length || byPages.length ? `
-        ${byTime.length ? `<div class="eyebrow" style="margin-top:22px">TIME PER BOOK</div>${bars(byTime, b => b.timeInvestedMinutes, b => fmtMin(b.timeInvestedMinutes))}` : ''}
-        ${byPages.length ? `<div class="eyebrow" style="margin-top:18px">PAGES PER BOOK</div>${bars(byPages, b => b.pagesRead, b => String(b.pagesRead))}` : ''}`
-      : '<p class="muted" style="margin-top:22px">Add a book and log some pages to see the split.</p>'}
-      <div class="actions"><button class="btn solid" data-v>Close</button></div></div>`;
-    el.querySelector('[data-v]').onclick = () => close();
+      ${rows.length ? `<div class="br-list">${rows.map(r => `<div class="br-row">
+        <div><b>${esc(r.name)}</b><span>${r.pages} pages · ${fmtMin(r.min)}</span></div>
+        <em>${Math.round(r.pages / sum * 100)}%</em><u style="width:${r.pages / sum * 100}%"></u></div>`).join('')}</div>`
+      : '<p class="muted">Add a book and log some pages to see the split.</p>'}
+    </div>`;
+    // the minutes of the day under the pointer (a finger on a touch screen too)
+    const curve = el.querySelector('.bp-curve svg');
+    if (curve) {
+      const out = el.querySelector('[data-day]'), mark = el.querySelector('[data-mark]'), rest = out.textContent;
+      curve.style.touchAction = 'none';
+      curve.onpointermove = curve.onpointerdown = e => {
+        const r = curve.getBoundingClientRect(), i = Math.max(0, Math.min(29, Math.round((e.clientX - r.left) / r.width * 29)));
+        const d = new Date(); d.setDate(d.getDate() - (29 - i));
+        out.textContent = `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · ${span(days[29 - i])}`;
+        mark.setAttribute('d', `M${i / 29 * 1000} 0V190`);
+      };
+      curve.onpointerleave = () => { out.textContent = rest; mark.setAttribute('d', ''); };
+    }
     el.querySelectorAll('[data-count]').forEach(n => countUp(n));
-  }, { width: 620 });
+  });
 }
 
 // The phone's layout button: a list (Scroll), three across (Quick), five across (Sonic).

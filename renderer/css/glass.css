@@ -41,8 +41,8 @@ html[data-style="glass"] {
   --chart-fill-bottom: rgba(var(--ink-rgb), 0);
   --accent: rgb(var(--ink-rgb));
   --shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
-  --glass: blur(26px) saturate(175%) brightness(1.1);
-  --glass-deep: blur(34px) saturate(150%);
+  --glass: blur(12px) saturate(140%);
+  --glass-deep: blur(16px) saturate(130%);
   /* The rim of a clear pane, as light falls on it from the top left: a bright hairline there, a
      weaker one answering from the bottom right, and a soft glow just inside both. */
   --rim: inset 1px 1px 0 rgba(var(--rim-rgb), calc(.46 * var(--rim-k))), inset -1px -1px 0 rgba(var(--rim-rgb), calc(.2 * var(--rim-k))), inset 0 0 0 1px rgba(var(--rim-rgb), .045),
@@ -124,7 +124,7 @@ html[data-style="glass"] :is(.screen, #focus-layer, .tour, #gate) {
   background: rgba(var(--veil-rgb), .14);
   -webkit-backdrop-filter: var(--glass-deep); backdrop-filter: var(--glass-deep);
 }
-html[data-style="glass"] #sheet-layer .scrim { background: rgba(var(--veil-rgb), .3); backdrop-filter: blur(18px) saturate(150%); }
+html[data-style="glass"] #sheet-layer .scrim { background: rgba(var(--veil-rgb), .3); backdrop-filter: blur(8px); }
 
 /* The bottom bar. By default it is simply part of the page - no line, no pane, nothing that sets it
    apart (the user's wish). Settings > Liquid Glass > Bottom bar "Glass" turns it into a pane. */
@@ -249,7 +249,7 @@ html[data-style="glass"][data-glass-tiles="clear"] .five:has(> .five-body[data-t
      not a black strip over a blurred page, and the reader's own bar is glass, not black. */
 html[data-style="glass"][data-glass-tiles="clear"] .five:has(> .five-body[data-tab="aurelius"]) > .five-tabs::before,
 html[data-style="glass"] .journal:not([data-pins="under"]) .jp-cap {
-  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 html[data-style="glass"] .j-fade { display: none; }
 html[data-style="glass"] .j-pb.top { height: calc(var(--five-top, 0px) + 20px); }

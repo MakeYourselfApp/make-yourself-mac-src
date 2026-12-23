@@ -89,6 +89,7 @@ const KEYS = {
   },
   // Sent as JSON TEXT, not as maps: a merge write deep-merges maps, so a star or a week taken away
   // would never leave the cloud. {quote words: 1..5} / {week name: [plan rows]} / the week in use.
+  scrollStreak: jsonText('scrollStreak'),   // from the phone only
   quoteStars: jsonText('quoteStars'),
   planPresets: jsonText('planPresets'),
   planPreset: { get: s => s.prefs.planPreset || '', set: (s, v) => { s.prefs.planPreset = String(v || '').slice(0, 80); }, def: '' },
@@ -96,6 +97,9 @@ const KEYS = {
   // Daedalus overview: true = "With cover", false = "Name only" (phone pref_ideas_show_covers).
   ideaCovers: { get: s => s.prefs.ideaCovers !== false, set: (s, v) => { s.prefs.ideaCovers = v !== false; }, def: true },
   ideaMap: jsonText('ideaMap'),
+  // The 3D graph of pages: its shape and whether names show (phone idea_graph_shape / idea_graph_names).
+  graphShape: { get: s => s.prefs.graphShape || 'free', set: (s, v) => { s.prefs.graphShape = String(v || 'free').slice(0, 20); }, def: 'free' },
+  graphNames: { get: s => s.prefs.graphNames !== false, set: (s, v) => { s.prefs.graphNames = v !== false; }, def: true },
   // Habit challenges (habitstats.js): { taskId: "yyyy-MM-dd|len" }, phone app_preferences habit_challenges.
   habitChallenges: jsonText('habitChallenges'),
   // Goals: the whole list as JSON text (the phone's goals_prefs/goals_v2); '[]' = untouched.
@@ -113,6 +117,9 @@ const KEYS = {
     set: (s, v) => { const m = /^(\d+):(\d+)$/.exec(v || ''); if (m) s.prefs.bibleYear = { start: +m[1], base: +m[2] }; else if (v === '') delete s.prefs.bibleYear; },
     def: ''
   },
+  // Bible reading time: each device counts its own and only shows the other's.
+  bibleMinLaptop: { get: s => s.prefs.bibleMinLaptop | 0, set: (s, v) => { s.prefs.bibleMinLaptop = Math.max(s.prefs.bibleMinLaptop | 0, v | 0); }, def: 0 },
+  bibleMinPhone: { get: s => s.prefs.bibleMinPhone | 0, set: (s, v) => { s.prefs.bibleMinPhone = v | 0; }, def: 0 },
   bibleRead: {
     get: s => { const r = s.prefs.bibleRead || {}, o = {}; for (const k of Object.keys(r).sort()) { const a = [...new Set(r[k] || [])].sort((x, y) => x - y); if (a.length) o[k] = a; } return JSON.stringify(o); },
     set: (s, v) => { let o = {}; try { o = JSON.parse(v || '{}'); } catch (_) { return; } const r = (s.prefs.bibleRead ||= {}); for (const k of Object.keys(o)) if (/^[0-9A-Z]{3}$/.test(k) && Array.isArray(o[k])) r[k] = [...new Set([...(r[k] || []), ...o[k].filter(n => Number.isInteger(n))])].sort((x, y) => x - y); },

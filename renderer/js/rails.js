@@ -29,7 +29,10 @@ import { openFocusStats } from './pages/focusstats.js';
 import { newTaskId } from './sync.js';
 import { page as ideaPage, block as ideaBlock, T as IT } from './pages/five/ideas-model.js';
 import { Wave, analyserForStream } from './wave.js';
-import { F as SF, planFor, planItemDone, disciplineOf } from './pages/five/sport-model.js';
+import { F as SF, planFor, planItemDone, disciplineOf, trainingTasks, taskMatches } from './pages/five/sport-model.js';
+
+// a plan line is done by a logged session, or by ticking a training task
+const planDone = (s, p, ms) => planItemDone(s.sport, p, ms) || taskMatches(trainingTasks(s, s.sport), s.sport, p, ms);
 import { recordAac, transcribe, canRecordAac, cloudDictationPossible, systemDictation } from './dictate.js';
 
 export const PANELS = [
@@ -125,7 +128,7 @@ export function renderRails(force = false) {
   // What the panels depend on, so a keystroke elsewhere does not rebuild them.
   const sig = JSON.stringify([pl, info.percentage, info.completedTasks, info.totalTasks,
     s.tasks.map(t => t.id + (t.isCompleted ? 1 : 0) + t.name).join('|'), s.completions.length,
-    !!s.focus.running, s.focus.running?.pausedAt, s.focus.mode, s.prefs.focusSilent, s.prefs.railClockRed, s.prefs.railFocusRed, s.focus.sessions.length, s.progress.length, planFor(s.sport, Date.now()).map(p => p.id + p.title + planItemDone(s.sport, p, Date.now())).join('|'), rec?.kind, rec?.phase, new Date().toDateString()]);
+    !!s.focus.running, s.focus.running?.pausedAt, s.focus.mode, s.prefs.focusSilent, s.prefs.railClockRed, s.prefs.railFocusRed, s.focus.sessions.length, s.progress.length, planFor(s.sport, Date.now()).map(p => p.id + p.title + planDone(s, p, Date.now())).join('|'), rec?.kind, rec?.phase, new Date().toDateString()]);
   if (!force && sig === lastSig) return layout();
   lastSig = sig;
   // A panel you are typing in keeps its own node (caret, draft); every other one is drawn fresh.
@@ -237,7 +240,7 @@ const BODY = {
     const size = plan.length <= 2 ? 'l' : plan.length <= 4 ? 'm' : plan.length <= 6 ? 's' : 'xs';
     const sub = p => [p.targetSets > 0 ? `${SF.setsByReps(p.targetSets, p.targetReps)} sets` : '', p.targetMinutes > 0 ? `${p.targetMinutes} min` : '', p.targetMeters > 0 ? SF.distance(p.targetMeters) : '', p.note || ''].filter(Boolean).join(' · ');
     const planHtml = plan.length ? `<div class="rd-plan" data-n="${size}">${plan.map(p => {
-      const done = planItemDone(s.sport, p, d.getTime()), t = sub(p);
+      const done = planDone(s, p, d.getTime()), t = sub(p);
       return `<button class="rd-pi ${done ? 'done' : ''}" data-act="plan" title="Open the plan in Spartan"><i class="rt-box"></i><span class="rd-pt"><b>${esc(p.title || disciplineOf(s.sport, p.disciplineId)?.name || '')}</b>${t ? `<small>${esc(t)}</small>` : ''}</span></button>`;
     }).join('')}</div>` : '<button class="rd-state" data-act="plan" title="Plan your day in Spartan">Nothing planned today.</button>';
     return `<div class="rd-top"><div class="rd-when"><span class="rp-eyebrow">TODAY</span><span class="rd-date">${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</span></div><div class="rd-ink" role="group" aria-label="Clock colour"><button class="${s.prefs.railClockRed ? '' : 'on'}" data-act="clock-bone" title="White clock">CALM</button><button class="red ${s.prefs.railClockRed ? 'on' : ''}" data-act="clock-blood" title="Red clock">ALERT</button></div></div>

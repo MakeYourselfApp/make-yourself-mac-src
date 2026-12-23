@@ -1,12 +1,11 @@
 import { getState, update } from '../store.js';
 import { esc, t, STR, toast } from '../ui.js';
-import { currentLanguage, dateLocale } from '../i18n.js';
+import { wantedLanguage, dateLocale } from '../i18n.js';
 import { fitChart } from '../chart.js';
 import { friendsOn, loadFriends, cornerLine, myPct, openFriends, onFriends } from '../friends.js';
 
 import { openGoals, cornerGoalLine } from '../goals.js';
-import { percentages, currentStreak, streakTitle, dayKey, pad, taskDoneToday, isDueToday, startOfDay } from '../logic.js';
-import { row, wireRows, addTaskSheet } from './tasks.js';
+import { percentages, streakInfo, streakTitle, dayKey, pad } from '../logic.js';
 import { openHistory } from './history.js';
 import { nextRange, allowedRange, proLook } from '../pro.js';
 import { play } from '../sound.js';
@@ -66,18 +65,39 @@ function chartData(s, range, ghost = true) {
   };
 }
 
-// The phone's dashboard lists: habits and tasks due today, checked off right here. Left = what is
-// still to do, Done = what is finished (the phone's habitToggleText / showingLeftHabits).
-function todayList(s, showDone) {
-  const all = [...s.tasks].sort((a, b) => a.createdAt - b.createdAt);
-  const keep = t => !!taskDoneToday(s, t) === showDone;
-  const habits = all.filter(t => t.isRecurring && isDueToday(t)).filter(keep);
-  const tasks = all.filter(t => !t.isRecurring && isDueToday(t) && (!t.isCompleted || t.completedAt >= startOfDay())).filter(keep);
-  if (!habits.length && !tasks.length) {
-    return `<div class="dash-empty">${s.tasks.length ? (showDone ? 'Nothing done yet today.' : 'Everything for today is done.') : 'No habits or tasks yet - add them on Tasks.'}</div>`;
-  }
-  return `${habits.length ? `<div class="dash-group"><div class="eyebrow">HABITS</div>${habits.map(t => row(s, t)).join('')}</div>` : ''}
-    ${tasks.length ? `<div class="dash-group"><div class="eyebrow">TASKS</div>${tasks.map(t => row(s, t)).join('')}</div>` : ''}`;
+// Days without scrolling: counted by the phone's blocker, sent here by settings sync.
+function scrollCard(s) {
+  const v = s.prefs.scrollStreak || {}, pl = wantedLanguage() === 'pl';
+  const now = new Date(), today = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5);
+  const tries = v.count_day === today ? v.count_today || 0 : 0;
+  const days = v.start_day == null || v.last_dirty_day === today ? 0 : Math.max(0, today - (v.last_dirty_day ?? v.start_day));
+  const line = v.start_day == null
+    ? (pl ? 'Włącz blokadę w telefonie, żeby liczyć dni.' : 'Turn the blocker on on your phone to count days.')
+    : (pl ? `Dzisiaj: ${tries} z 3 prób scrollowania. 3 próby w jeden dzień zerują licznik.` : `Today: ${tries} of 3 tries to scroll. 3 in one day restart the count.`);
+  return `<div class="card pad" data-rise><div class="card-title">${pl ? 'Dni bez scrollowania' : 'Days without scrolling'}</div>
+    <div class="streak-scroll"><b>${days}</b> <span class="muted">${pl ? 'rekord' : 'best'} ${Math.max(days, v.best || 0)}</span></div>
+    <div class="muted small">${line}</div></div>`;
+}
+
+// Freeze days, same words as the phone (res fz_*): what tonight costs stands under the big 0, the card counts what is left.
+const freezeWarn = f => (f.left ? t('fz_warn', '').replace('%1$d', f.left - 1) : t('fz_last', ''));
+function freezeCard(f) {
+  return `<div class="card pad" data-rise title="${esc(t('fz_idle', ''))}"><div class="card-title">${esc(t('fz_label', 'Freeze days'))}</div>
+    <div class="streak-scroll"><b>${f.left}</b></div>
+    <div class="muted small">${esc(f.daysToNext ? t('fz_next', '').replace('%1$d', f.daysToNext) : t('fz_idle', ''))}</div></div>`;
+}
+
+// The book being read, picked as the phone does (DashboardCards.bookCard).
+function bookCard(s) {
+  const open = s.books.filter(b => !b.isRead), going = open.filter(b => b.pagesRead > 0);
+  const b = going.length ? going.reduce((x, y) => (y.pagesRead > x.pagesRead ? y : x)) : open[0];
+  if (!b) return '';
+  const pl = wantedLanguage() === 'pl', read = b.pagesRead | 0, total = Math.max(b.totalPages | 0, read, 1), m = b.timeInvestedMinutes | 0;
+  const time = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+  return `<div class="card pad dash-book" data-act="book" data-rise><div class="card-title">${pl ? 'Czytasz teraz' : 'Reading now'}</div>
+    <div class="b-name">${esc(b.name || 'Book')}</div>
+    <div class="bar-track"><i style="--w:${Math.min(100, read * 100 / total)}%"></i></div>
+    <div class="muted small">${pl ? `${read} z ${total} stron · ${time} czytania` : `${read} of ${total} pages · ${time} read`}</div></div>`;
 }
 
 export default {
@@ -85,7 +105,7 @@ export default {
   label: 'Dashboard',
   render(el, { openFocus, entering }) {
     const s = getState();
-    const streak = currentStreak(s);
+    const fz = streakInfo(s), streak = fz.streak;
     const title = streakTitle(STR, streak, s.prefs.streakVariant);
     const range = allowedRange(RANGES, s.prefs.chartRange, RANGES[1]);
     const q = quoteOfTheDay();
@@ -93,7 +113,6 @@ export default {
     // The Default look draws the run alone; Pro lays the previous period behind it (the phone's
     // ProProgressChartView treatment on the Dashboard).
     const { values, previous } = chartData(s, range[0], proLook());
-    const showDone = s.prefs.dashShow === 'done';
 
     el.innerHTML = `
       <div class="dash">
@@ -104,13 +123,9 @@ export default {
             <button class="friends-corner" data-act="friends"><span class="eyebrow">FRIENDS  ›</span><b data-friends-line>${esc(friendsOn() ? '…' : 'Add a friend')}</b></button>
             <div class="streak" data-hero>${streak}</div>
             <div class="streak-title">${esc(title)}</div>
-            ${streak === 0 ? `<div class="streak-sub">${esc(currentLanguage() === 'pl' ? (s.prefs.streakVariant === 'woman' ? '(Jesteś ugotowana!)' : '(Jesteś ugotowany!)') : t('dash_cooked', '(U are cooked!)'))}</div>` : ''}
+            ${streak === 0 && fz.run > 0 ? `<div class="streak-sub">${esc(freezeWarn(fz))}</div>` : streak === 0 ? `<div class="streak-sub">${esc(wantedLanguage() === 'pl' ? (s.prefs.streakVariant === 'woman' ? '(Jesteś ugotowana!)' : '(Jesteś ugotowany!)') : t('dash_cooked', '(U are cooked!)'))}</div>` : ''}
           </div>
-          <div class="dash-today" data-rise>
-            <div class="row-between dash-today-head"><span class="eyebrow">${esc(new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
-              <button class="textbtn" data-act="left">${showDone ? 'DONE' : 'LEFT'}</button></div>
-            <div class="dash-list">${todayList(s, showDone)}</div>
-          </div>
+          <div class="dash-cards">${freezeCard(fz)}${scrollCard(s)}${bookCard(s)}</div>
         </div>
         <div class="dash-right">
           <div class="card chart-card" data-rise title="Double-click for your whole history">
@@ -118,7 +133,7 @@ export default {
               <div class="row"><button class="textbtn dim" data-act="history">YOUR HISTORY →<span class="pro-lock">PRO</span></button><button class="textbtn range" data-act="range">${range[1]}</button></div></div>
             <div class="chart-box" data-own-x></div>
           </div>
-          <div class="card pad quote-card" data-rise>
+          <div class="card pad quote-card" data-rise title="Open Motivation">
             <div class="row-between"><div class="card-title">${esc(t('dash_todays_quote', "Today's Quote"))}</div>
               <button class="textbtn" data-act="save">${isSaved ? 'SAVED' : 'SAVE'}</button></div>
             <div class="quote-text">"${esc(q.text)}"</div>
@@ -130,14 +145,13 @@ export default {
     fitChart(el.querySelector('.chart-box'), { values, previous, legend: range[2], dots: range[0] !== 'year' });
     const act = (k, fn) => el.querySelectorAll(`[data-act="${k}"]`).forEach(b => { b.onclick = fn; });
     act('focus', () => openFocus());
+    el.querySelector('.quote-card').onclick = e => { if (!e.target.closest('button')) document.dispatchEvent(new CustomEvent('my:go', { detail: 'motivation' })); };
     act('friends', () => openFriends());
     act('goals', () => openGoals(() => { const b = el.querySelector('[data-goals-line]'); if (b) b.textContent = cornerGoalLine(); }));
     const paintFriends = rows => { const b = el.querySelector('[data-friends-line]'); if (b) b.textContent = cornerLine(rows, myPct()); };
     loadFriends().then(paintFriends);
     onFriends(paintFriends);
     act('history', () => openHistory());
-    act('add', () => addTaskSheet());
-    act('left', () => update(st => { st.prefs.dashShow = st.prefs.dashShow === 'done' ? 'left' : 'done'; }));
     act('save', (e) => { toggleSaveQuote(q); bump(e.currentTarget); });
     act('range', () => {
       const i = RANGES.indexOf(range);
@@ -149,7 +163,7 @@ export default {
     });
     // Double-click the chart: the whole history opens, as a double tap does on the phone.
     el.querySelector('.chart-card').ondblclick = e => { if (!e.target.closest('button')) openHistory(); };
-    wireRows(el.querySelector('.dash-list'));
+    act('book', () => document.dispatchEvent(new CustomEvent('my:go', { detail: 'discipline' })));
     if (entering) el.querySelector('.chart-card').classList.add('draw');
     if (!entering) el.querySelectorAll('[data-count]').forEach(n => { n.textContent = n.dataset.count; });
   }

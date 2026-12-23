@@ -202,6 +202,21 @@ export function consistencyPercent(log, r, now = Date.now()) {
 const byTime = (a, b) => ((a.startMinute ?? -1) < 0 ? 1e4 : a.startMinute) - ((b.startMinute ?? -1) < 0 ? 1e4 : b.startMinute) || (a.sortOrder || 0) - (b.sortOrder || 0);
 export const planFor = (log, ms) => log.plan.filter(p => p.active !== false && p.disciplineId && p.dayOfWeek === calDow(ms)).sort(byTime);
 export const planForWeekday = (log, dow) => log.plan.filter(p => p.dayOfWeek === dow).sort(byTime);
+// A ticked task that names a training is that training done (phone twin: util/TrainingTasks.kt).
+export const TRAINING_WORDS = ['trening', 'training', 'workout', 'gym', 'siłown', 'silown'];
+export function trainingTasks(s, log) {
+  const planNames = new Set((log.plan || []).filter(p => p.disciplineId).flatMap(p => planNamesOf(log, p)));
+  const names = new Map(s.tasks.map(t => [t.id, (t.name || '').trim().toLowerCase()]));
+  const rep = s.completions.filter(c => names.has(c.taskId)).map(c => { const [y, m, d] = c.completionDate.split('-').map(Number); return [new Date(y, m - 1, d).getTime(), names.get(c.taskId)]; });
+  const once = s.tasks.filter(t => !t.isRecurring && t.isCompleted && t.completedAt).map(t => [t.completedAt, names.get(t.id)]);
+  return [...rep, ...once].filter(([, n]) => planNames.has(n) || TRAINING_WORDS.some(w => n.includes(w)));
+}
+const planNamesOf = (log, p) => [p.title, (log.disciplines || []).find(d => d.id === p.disciplineId)?.name].map(x => (x || '').trim().toLowerCase()).filter(Boolean);
+export function taskMatches(done, log, item, ms) {
+  const names = planNamesOf(log, item), day = new Date(ms).toDateString();
+  return done.some(([t, n]) => new Date(t).toDateString() === day && (names.includes(n) || TRAINING_WORDS.some(w => n.includes(w))));
+}
+
 export function planItemDone(log, item, ms) {
   const start = sod(ms), end = nextDay(start);
   return log.sessions.some(s => s.dateMillis >= start && s.dateMillis < end && (s.planItemId === item.id || s.disciplineId === item.disciplineId));

@@ -101,9 +101,13 @@ function writeData(json) {
 function createWindow(startHidden) {
   // Start large: most of the screen, so the app is not a small box in the middle.
   const work = require('electron').screen.getPrimaryDisplay().workAreaSize;
+  // Right after "Update now" the new version opens exactly where the old one was, under the
+  // update's bridge window (see "The update bridge").
+  const was = readBridgeState() && bridgeAfter.bounds;
   win = new BrowserWindow({
-    width: Math.max(1100, Math.min(1760, Math.round(work.width * 0.86))),
-    height: Math.max(720, Math.min(1100, Math.round(work.height * 0.9))),
+    ...(was ? { x: was.x, y: was.y } : {}),
+    width: was ? was.width : Math.max(1100, Math.min(1760, Math.round(work.width * 0.86))),
+    height: was ? was.height : Math.max(720, Math.min(1100, Math.round(work.height * 0.9))),
     minWidth: 900,
     minHeight: 640,
     show: false,
@@ -118,7 +122,7 @@ function createWindow(startHidden) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      backgroundThrottling: false
+      backgroundThrottling: true
     }
   });
   win.removeMenu();
@@ -126,6 +130,10 @@ function createWindow(startHidden) {
 
   // Show at once (black window, the page paints into it) - waiting for ready-to-show made a
   // double-click on the icon look like nothing happened for seconds.
+  // After "Update now" it opens see-through under the update's bridge window, and becomes solid
+  // when its page shows the bridge's picture (update:bridge-done): Windows' own opening animation
+  // (a grey sheet) is never seen over the bridge.
+  if (was) win.setOpacity(0);
   if (!startHidden) win.show();
 
   win.on('close', (e) => {
@@ -1308,6 +1316,8 @@ async function checkMac() {
   } catch (_) { /* offline - next round */ }
 }
 function initUpdates() {
+  // The test of the update's animation in a dev run: pretends a new version is downloaded.
+  if (FAKE_UPDATE) { updateReady = FAKE_UPDATE; setTimeout(() => win && win.webContents.send('update-ready', updateReady), 4000); return; }
   if (!app.isPackaged || STORE || process.env.MY_SHOTS) return;
   if (process.platform === 'darwin') { setTimeout(checkMac, 20000); setInterval(checkMac, 6 * 3600e3); return; }
   try { updater = require('electron-updater').autoUpdater; } catch (_) { return; }
@@ -1326,13 +1336,166 @@ function initUpdates() {
   setTimeout(check, 20000); // not in the way of start-up
   setInterval(check, 6 * 3600e3);
 }
+// "Update now" (the card or the tray). With the window in view the update plays as one movement
+// (renderer/js/updateshow.js + the bridge below); hidden in the tray, it simply installs.
+let goFallback = 0;
 function installUpdate() {
   if (macDmg) { require('electron').shell.openExternal(macDmg); return; }
-  if (!updater || !updateReady) return;
+  if (!updateReady || (!updater && !FAKE_UPDATE)) return;
+  if (win && win.isVisible() && !win.isMinimized()) {
+    win.webContents.send('update-start', updateReady);
+    clearTimeout(goFallback);
+    goFallback = setTimeout(doInstall, 20000);   // the page never answered: install anyway
+  } else doInstall();
+}
+function doInstall() {
+  clearTimeout(goFallback);
   quitting = true;
+  if (FAKE_UPDATE) return app.quit();   // the test: the bridge starts this app again (see startBridge)
   updater.quitAndInstall(true, true); // silent installer, reopen the app afterwards
 }
 ipcMain.handle('app:install-update', () => { installUpdate(); return !!updateReady; });
+
+// ---------- The update bridge ----------
+// Windows cannot replace a running program's files, so the app has to close while the installer
+// runs - before, that looked like a crash: the window vanished and came back seconds later
+// (owner 2026-12-13). Now a small borderless window, drawn by Windows itself (PowerShell + Windows
+// Forms, no part of the app, so nothing of the install folder is in use), lies exactly over the
+// app and keeps the update's animation going - the blob turning, the thank-you lines - from
+// pictures the page made (updateshow.js). The new version opens in the same place, paints the
+// same picture, says so (update:bridge-done) and the bridge closes: no gap to see.
+// Files: <userData>/update-bridge/ - bridge.json, f000-f089.jpg, l0..n.png, cap.png, and the
+// signals ready (bridge loaded) / go (show it) / shown / done (new version took over).
+const FAKE_UPDATE = !app.isPackaged && process.env.MY_FAKE_UPDATE;   // test: MY_FAKE_UPDATE=9.9.9 npm start
+const bridgeDir = () => path.join(app.getPath('userData'), 'update-bridge');
+let bridgeAfter = null;   // read once at start: this run follows an update -> { to, bounds, maximized }
+function readBridgeState() {
+  if (bridgeAfter !== null) return bridgeAfter;
+  bridgeAfter = false;
+  try {
+    const st = JSON.parse(fs.readFileSync(path.join(bridgeDir(), 'state.json'), 'utf8'));
+    if (Date.now() - st.at < 10 * 60e3) bridgeAfter = st;
+  } catch (_) { /* no update just happened */ }
+  if (!bridgeAfter) fs.rm(bridgeDir(), { recursive: true, force: true }, () => {});   // leftovers of an old run
+  return bridgeAfter;
+}
+const BRIDGE_PS = `
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$dir = 'BRIDGE_DIR'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Name Dpi -Namespace MY -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+[void][MY.Dpi]::SetProcessDPIAware()
+$c = Get-Content -Raw -Encoding UTF8 (Join-Path $dir 'bridge.json') | ConvertFrom-Json
+function Load($name) { $i = [Drawing.Image]::FromFile((Join-Path $dir $name)); $b = New-Object Drawing.Bitmap $i; $i.Dispose(); $b }
+$frames = @(0..($c.frames - 1) | ForEach-Object { Load ('f{0:d3}.jpg' -f $_) })
+$lines = @(0..($c.lines - 1) | ForEach-Object { Load ('l{0}.png' -f $_) })
+$cap = Load 'cap.png'
+[IO.File]::WriteAllText((Join-Path $dir 'ready'), '1')
+$wait = [Diagnostics.Stopwatch]::StartNew()
+while (-not (Test-Path (Join-Path $dir 'go'))) { if ($wait.Elapsed.TotalSeconds -gt 60) { exit }; Start-Sleep -Milliseconds 25 }
+$f = New-Object Windows.Forms.Form
+$f.FormBorderStyle = 'None'; $f.StartPosition = 'Manual'; $f.ShowInTaskbar = $false; $f.TopMost = $true
+$f.BackColor = [Drawing.Color]::Black
+$f.Bounds = New-Object Drawing.Rectangle ([int]$c.x), ([int]$c.y), ([int]$c.w), ([int]$c.h)
+$f.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'NonPublic,Instance').SetValue($f, $true, $null)
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$ia = New-Object Drawing.Imaging.ImageAttributes
+$cm = New-Object Drawing.Imaging.ColorMatrix
+$f.Add_Paint({ param($s, $e)
+  $g = $e.Graphics
+  $g.InterpolationMode = 'HighQualityBilinear'
+  $t = $sw.Elapsed.TotalSeconds
+  $g.DrawImage($frames[[int]([math]::Floor($t * 30)) % $frames.Count], [int]$c.bx, [int]$c.by, [int]$c.bs, [int]$c.bs)
+  # the lines take turns, 3.6 s each, fading in and out; the first is already in (the page showed it)
+  $per = 3.6; $k = [math]::Floor($t / $per); $u = $t - $k * $per
+  $a = [math]::Min(1, ($per - $u) / 0.45); if ($k -gt 0) { $a = [math]::Min($a, $u / 0.45) }
+  $img = $lines[$k % $lines.Count]
+  $cm.Matrix33 = [single][math]::Max(0, $a); $ia.SetColorMatrix($cm)
+  $g.DrawImage($img, (New-Object Drawing.Rectangle 0, ([int]$c.ly), $img.Width, $img.Height), 0, 0, $img.Width, $img.Height, [Drawing.GraphicsUnit]::Pixel, $ia)
+  $g.DrawImage($cap, 0, [int]$c.cy, $cap.Width, $cap.Height)
+})
+$script:n = 0; $script:rel = $false
+$tm = New-Object Windows.Forms.Timer
+$tm.Interval = 15
+$tm.Add_Tick({
+  $f.Invalidate()
+  $script:n++
+  if ($script:n % 8 -ne 0) { return }
+  $t = $sw.Elapsed.TotalSeconds
+  if ((Test-Path (Join-Path $dir 'done')) -or $t -gt $c.max) { $tm.Stop(); $f.Close(); return }
+  if ($c.relaunch -and -not $script:rel -and $t -gt $c.relaunch.after) {
+    $script:rel = $true
+    if ($c.relaunch.data) { $env:MY_USERDATA = $c.relaunch.data }
+    Start-Process -FilePath $c.relaunch.exe -ArgumentList $c.relaunch.args
+  }
+})
+$f.Add_Shown({ $tm.Start(); [IO.File]::WriteAllText((Join-Path $dir 'shown'), '1') })
+[Windows.Forms.Application]::Run($f)
+`;
+const waitFile = (file, ms) => new Promise(resolve => {
+  const end = Date.now() + ms;
+  const tick = () => fs.existsSync(file) ? resolve(true) : Date.now() > end ? resolve(false) : setTimeout(tick, 40);
+  tick();
+});
+let bridgeState = 'none';   // none -> loading -> ready | failed
+// The page sends the pictures; the bridge loads them out of sight and waits for "go".
+ipcMain.handle('update:prepare', async (_e, pack) => {
+  if (process.platform !== 'win32' || !win || !updateReady) return false;
+  try {
+    const dir = bridgeDir();
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    pack.frames.forEach((b, i) => fs.writeFileSync(path.join(dir, `f${String(i).padStart(3, '0')}.jpg`), Buffer.from(b)));
+    pack.lines.forEach((b, i) => fs.writeFileSync(path.join(dir, `l${i}.png`), Buffer.from(b)));
+    fs.writeFileSync(path.join(dir, 'cap.png'), Buffer.from(pack.caption));
+    // Window pixels on the screen (the page measured in device pixels of the window's inside).
+    const { screen } = require('electron');
+    const r = screen.dipToScreenRect(win, win.getContentBounds());
+    const L = pack.layout;
+    const cfg = { x: r.x, y: r.y, w: r.width, h: r.height, bx: L.bx, by: L.by, bs: L.bs, ly: L.ly, cy: L.cy,
+      frames: pack.frames.length, lines: pack.lines.length, max: 240,
+      relaunch: FAKE_UPDATE ? { exe: process.execPath, args: `"${app.getAppPath()}"`, after: 6, data: process.env.MY_USERDATA || '' } : null };
+    fs.writeFileSync(path.join(dir, 'bridge.json'), JSON.stringify(cfg));
+    // It must outlive this app. A child process does not: it sits in the app's job and goes with it,
+    // and a "detached" PowerShell (no console) quietly does nothing (tested 2026-12-13). So Windows
+    // itself starts it (WMI Win32_Process.Create): no parent, no job, its window hidden.
+    const script = path.join(dir, 'bridge.ps1');
+    fs.writeFileSync(script, '﻿' + BRIDGE_PS.replace('BRIDGE_DIR', dir.replace(/'/g, "''")), 'utf8');
+    const cmd = `powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "${script}"`;
+    const launch = `$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${cmd.replace(/'/g, "''")}'; ProcessStartupInformation = $si }
+"RC $($r.ReturnValue)"`;
+    require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', psEncoded(launch)],
+      { windowsHide: true, timeout: 15000 }, (err, out) => { if (err || !/RC 0/.test(out)) console.warn('update bridge did not start', err && err.message, out); });
+    bridgeState = 'loading';
+    bridgeState = (await waitFile(path.join(dir, 'ready'), 15000)) ? 'ready' : 'failed';
+    return bridgeState === 'ready';
+  } catch (e) { console.warn('update bridge', e); bridgeState = 'failed'; return false; }
+});
+// The page reached the bridge's first picture: show the bridge over the window, then install.
+ipcMain.handle('update:go', async () => {
+  const dir = bridgeDir();
+  if (bridgeState === 'ready') {
+    fs.writeFileSync(path.join(dir, 'go'), '1');
+    await waitFile(path.join(dir, 'shown'), 5000);
+    // The new version opens where this one was.
+    fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ to: updateReady, at: Date.now(), bounds: win.getBounds(), maximized: win.isMaximized() }));
+    await new Promise(r => setTimeout(r, 120));   // one frame of the bridge painted before this window goes
+  }
+  doInstall();
+  return true;
+});
+// Start of the new version: is there a bridge to take over from?
+ipcMain.handle('update:welcome', () => readBridgeState() ? { version: app.getVersion(), to: bridgeAfter.to } : null);
+ipcMain.on('update:bridge-done', () => {
+  const dir = bridgeDir();
+  if (win && !win.isDestroyed()) win.setOpacity(1);
+  // the bridge goes a moment later, once this window is solid - never a frame of desktop between
+  setTimeout(() => { try { fs.writeFileSync(path.join(dir, 'done'), '1'); fs.rmSync(path.join(dir, 'state.json'), { force: true }); } catch (_) { /* gone */ } }, 120);
+  bridgeAfter = false;
+  setTimeout(() => fs.rm(dir, { recursive: true, force: true }, () => {}), 5000);   // after the bridge has let go of its pictures
+});
 ipcMain.handle('app:update-ready', () => updateReady);
 
 // ---------- Lifecycle ----------

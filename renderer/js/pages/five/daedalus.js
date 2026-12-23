@@ -206,8 +206,12 @@ function mountMap(el, items) {
   };
   const lines = (extra = '') => {
     const ideas = getState().ideas;
-    svg.innerHTML = items.flatMap(p => linksOf(ideas.find(x => x.id === p.id) || p, ideas).filter(node).map(t => {
-      const a = mid(node(p.id)), b = mid(node(t));
+    // looked up once: with many pages a search per link made dragging crawl
+    const byId = new Map(ideas.map(p => [p.id, p])), els = new Map([...el.querySelectorAll('.mp-node')].map(n => [n.dataset.id, n]));
+    const at = new Map();
+    const centre = id => at.get(id) || (at.set(id, mid(els.get(id))), at.get(id));
+    svg.innerHTML = items.flatMap(p => linksOf(byId.get(p.id) || p, ideas).filter(t => els.has(t)).map(t => {
+      const a = centre(p.id), b = centre(t);
       return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" data-from="${p.id}" data-to="${t}"><title>Click to remove this link</title></line>`;
     })).join('') + extra;
     svg.querySelectorAll('line[data-from]').forEach(l => l.onclick = () => {
@@ -225,8 +229,11 @@ function mountMap(el, items) {
   const drag = (e, move, done) => {
     e.preventDefault(); e.stopPropagation();
     const x0 = e.clientX, y0 = e.clientY;
-    const mm = ev => move(ev.clientX - x0, ev.clientY - y0, ev);
-    const up = ev => { removeEventListener('pointermove', mm); removeEventListener('pointerup', up); done(ev); };
+    // one move per drawn frame: a mouse reports far more often than the screen can show
+    let last = null, raf = 0;
+    const run = () => { raf = 0; if (last) move(last.clientX - x0, last.clientY - y0, last); last = null; };
+    const mm = ev => { last = ev; raf ||= requestAnimationFrame(run); };
+    const up = ev => { removeEventListener('pointermove', mm); removeEventListener('pointerup', up); cancelAnimationFrame(raf); run(); done(ev); };
     addEventListener('pointermove', mm); addEventListener('pointerup', up);
   };
   const keep = (id, n) => { save(id, { x: n.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight }); fit(); };
@@ -499,13 +506,14 @@ let closeScreen = null;
 
 // Pages opened from inside a page (a page inside, a link): Back walks this trail before it leaves.
 let trail = [];
+const places = new Map();   // page id -> how far down it was left: going back lands there, not at the top
 function openPage(id, { back = false, beside = false, closed = null } = {}) {
   // A page opened and left empty goes away on its own, as on the phone (IdeasStore.discardIfEmpty).
   const prev = current();
   if (prev && prev.id !== id && isEmpty(prev)) update(x => { x.ideas = x.ideas.filter(i => i.id !== prev.id); }, { silent: true });
   openId = id;
   play('tap');
-  if (edRoot && closeScreen) { if (!back && prev && prev.id !== id && !(prev && isEmpty(prev))) trail.push(prev.id); renderEditor(); edRoot.closest('.screen').scrollTop = 0; return; }
+  if (edRoot && closeScreen) { if (!back && prev && prev.id !== id && !(prev && isEmpty(prev))) trail.push(prev.id); const sc = edRoot.closest('.screen'); if (prev) places.set(prev.id, sc.scrollTop); renderEditor(); const at = places.get(id) || 0; sc.scrollTop = at; requestAnimationFrame(() => { sc.scrollTop = at; }); return; }
   update(x => { x.prefs.daedalusView = 'page'; }, { silent: true });
   const zoomBefore = window.__pageZoom;   // a book underneath keeps its own zoom keys
   window.__pageZoom = stepPageZoom;
